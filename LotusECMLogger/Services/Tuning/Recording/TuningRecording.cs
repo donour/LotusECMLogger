@@ -1,4 +1,6 @@
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
+using LotusECMLogger.Services.A2l;
 using LotusECMLogger.Services.Logging;
 
 namespace LotusECMLogger.Services.Tuning
@@ -56,7 +58,7 @@ namespace LotusECMLogger.Services.Tuning
         private readonly Dictionary<(uint Address, int Size), ChannelSeries> _series;
 
         private TuningRecording(RecordingFiles files, string? build, DateTime origin, double duration, int rows,
-            Dictionary<(uint, int), ChannelSeries> series, IReadOnlyList<LoggedChannel> unreadable, IReadOnlyList<RecordedEdit> edits,
+            Dictionary<(uint, int), ChannelSeries> series, IReadOnlyList<UnscaledChannel> unreadable, IReadOnlyList<RecordedEdit> edits,
             byte[]? calibrationStart, byte[]? calibrationEnd)
         {
             (Files, Build, Origin, Duration, Rows, _series, Unreadable, Edits, CalibrationStart, CalibrationEnd) =
@@ -73,7 +75,7 @@ namespace LotusECMLogger.Services.Tuning
         public int Rows { get; }
         public IEnumerable<ChannelSeries> Series() => _series.Values;
         /// <summary>Channels whose values could not be turned back into raw values (no scaling known), so they are not replayed.</summary>
-        public IReadOnlyList<LoggedChannel> Unreadable { get; }
+        public IReadOnlyList<UnscaledChannel> Unreadable { get; }
         /// <summary>The calibration writes, by time.</summary>
         public IReadOnlyList<RecordedEdit> Edits { get; }
         public byte[]? CalibrationStart { get; }
@@ -91,16 +93,36 @@ namespace LotusECMLogger.Services.Tuning
             public ulong? Bits(uint address, int size) => recording.SeriesOf(address, size)?.At(time);
         }
 
+        private delegate bool ChannelScaler(UnscaledChannel channel, [NotNullWhen(true)] out LoggedChannel? scaled);
+
+        /// <summary>Reads a log and its side files. Channels the preamble gives no scaling for are <see cref="Unreadable"/>.</summary>
+        public static TuningRecording Load(string logPath) => Load(logPath, NoScaling);
+
         /// <summary>
-        /// Reads a log and its side files. <paramref name="complete"/> may supply the scaling of a channel the preamble
-        /// does not give in full (a log from before the <c>channel:</c> lines), e.g. from the A2L measurement at its address.
+        /// Reads a log and its side files, taking the scaling of a channel the preamble does not give in full (a log from
+        /// before the <c>channel:</c> lines) from the A2L measurement at its address (<see cref="TuningRecorder.TryComplete"/>).
         /// </summary>
-        public static TuningRecording Load(string logPath, Func<LoggedChannel, LoggedChannel?>? complete = null)
+        public static TuningRecording Load(string logPath, A2lModule scalingSource)
+        {
+            ArgumentNullException.ThrowIfNull(scalingSource);
+            return Load(logPath, (UnscaledChannel channel, [NotNullWhen(true)] out LoggedChannel? scaled) =>
+                TuningRecorder.TryComplete(scalingSource, channel, out scaled));
+        }
+
+        private static bool NoScaling(UnscaledChannel channel, [NotNullWhen(true)] out LoggedChannel? scaled)
+        {
+            scaled = null;
+            return false;
+        }
+
+        private static TuningRecording Load(string logPath, ChannelScaler scale)
         {
             var files = new RecordingFiles(logPath);
             string? build = null;
-            var channels = new Dictionary<string, LoggedChannel>(StringComparer.Ordinal);
-            var unreadable = new List<LoggedChannel>();
+            // A name's first channel line wins, whichever form it has.
+            var scaledChannels = new Dictionary<string, LoggedChannel>(StringComparer.Ordinal);
+            var unscaledChannels = new Dictionary<string, UnscaledChannel>(StringComparer.Ordinal);
+            var unreadable = new List<UnscaledChannel>();
             string[]? header = null;
             var columns = new List<(int Index, ChannelSeries Series)>();
             var series = new Dictionary<(uint, int), ChannelSeries>();
@@ -116,7 +138,14 @@ namespace LotusECMLogger.Services.Tuning
                     {
                         string note = line.TrimStart('#').TrimStart();
                         if (note.StartsWith("build: ", StringComparison.Ordinal)) build = note["build: ".Length..].Trim();
-                        else if (LoggedChannel.Parse(note) is { } channel) channels.TryAdd(channel.Name, channel);
+                        else if (LoggedChannel.TryParse(note, out var scaled))
+                        {
+                            if (!unscaledChannels.ContainsKey(scaled.Name)) scaledChannels.TryAdd(scaled.Name, scaled);
+                        }
+                        else if (UnscaledChannel.TryParse(note, out var unscaled))
+                        {
+                            if (!scaledChannels.ContainsKey(unscaled.Name)) unscaledChannels.TryAdd(unscaled.Name, unscaled);
+                        }
                         continue;
                     }
                     if (line.Length == 0) continue;
@@ -125,12 +154,14 @@ namespace LotusECMLogger.Services.Tuning
                         throw new InvalidDataException($"{Path.GetFileName(files.Log)} is not a sample log: its header is '{line}'.");
                     for (int i = 2; i < header.Length; i++)
                     {
-                        if (!channels.TryGetValue(header[i], out var channel)) continue;
-                        var exact = channel.IsExact ? channel : complete?.Invoke(channel);
-                        if (exact is not { IsExact: true })
+                        if (!scaledChannels.TryGetValue(header[i], out var exact))
                         {
-                            unreadable.Add(channel);
-                            continue;
+                            if (!unscaledChannels.TryGetValue(header[i], out var unscaled)) continue;
+                            if (!scale(unscaled, out exact))
+                            {
+                                unreadable.Add(unscaled);
+                                continue;
+                            }
                         }
                         // Two columns for one variable (a user channel and an input) carry the same values: keep the first.
                         if (series.ContainsKey((exact.Address, exact.Size))) continue;
@@ -150,7 +181,7 @@ namespace LotusECMLogger.Services.Tuning
                 {
                     if (index >= fields.Length || fields[index].Length == 0) continue;
                     if (double.TryParse(fields[index], NumberStyles.Float, CultureInfo.InvariantCulture, out double value) &&
-                        s.Channel.BitsOf(value) is ulong bits)
+                        s.Channel.TryBitsOf(value, out ulong bits))
                         s.Add(time, bits);
                 }
                 last = Math.Max(last, time);

@@ -25,7 +25,6 @@ namespace LotusECMLogger.Services
         private Thread? csvWriterThread;
         private readonly J2534Broker broker;
         private BrokerLease? lease;
-        private IJ2534Channel? channel;
 
         /// <summary>
         /// The single stop signal for the logger thread. A token carries the memory barriers that a
@@ -127,7 +126,7 @@ namespace LotusECMLogger.Services
 
             // Taken here rather than on the logger thread, so a refusal ("the CCP session is running"), a missing
             // adapter or a refused filter reaches the caller instead of the exception callback.
-            OpenChannel();
+            IJ2534Channel channel = OpenChannel();
             try
             {
                 // Start CSV writer thread first
@@ -139,7 +138,9 @@ namespace LotusECMLogger.Services
                 csvWriterThread.Start();
 
                 // Start main logger thread
-                loggerThread = new Thread(RunLoggerWithExceptionHandling)
+                // The channel is handed to the thread rather than shared through a field, so the
+                // polling loop owns the only reference and nothing can null it underneath the loop.
+                loggerThread = new Thread(() => RunLoggerWithExceptionHandling(channel))
                 {
                     IsBackground = true,
                     Name = "J2534 Logger"
@@ -154,17 +155,18 @@ namespace LotusECMLogger.Services
         }
 
         /// <summary>Takes the adapter and sets up the logger's channel: one flow-control filter per configured ECU.</summary>
-        private void OpenChannel()
+        private IJ2534Channel OpenChannel()
         {
             lease = broker.Acquire(LeaseKind.DeviceExclusive, LeaseHolder);
             try
             {
-                channel = lease.OpenExclusiveChannel(BrokerProtocol.Iso15765);
+                var channel = lease.OpenExclusiveChannel(BrokerProtocol.Iso15765);
                 foreach (var filter in multiEcuConfig.GetAllFlowControlFilters())
                 {
                     channel.StartFilter(filter);
                     Debug.WriteLine($"Added flow control filter: Pattern=0x{BitConverter.ToString(filter.Pattern).Replace("-", "")}, FlowControl=0x{BitConverter.ToString(filter.FlowControl).Replace("-", "")}");
                 }
+                return channel;
             }
             catch
             {
@@ -177,15 +179,14 @@ namespace LotusECMLogger.Services
         private void ReleaseLease()
         {
             var held = Interlocked.Exchange(ref lease, null);
-            channel = null;
             held?.Dispose();
         }
 
-        private void RunLoggerWithExceptionHandling()
+        private void RunLoggerWithExceptionHandling(IJ2534Channel channel)
         {
             try
             {
-                RunLogger();
+                RunLogger(channel);
             }
             catch (Exception ex)
             {
@@ -274,13 +275,11 @@ namespace LotusECMLogger.Services
             return notes;
         }
 
-        private void RunLogger()
+        /// <param name="channel">The logger's exclusive channel, with its filters set up by Start (OpenChannel).</param>
+        private void RunLogger(IJ2534Channel channel)
         {
             try
             {
-                // The channel and its filters were set up by Start (OpenChannel).
-                IJ2534Channel Channel = channel!;
-
                 // Build all messages grouped by ECU
                 var messagesByEcu = multiEcuConfig.BuildAllMessagesByECU();
 
@@ -306,8 +305,8 @@ namespace LotusECMLogger.Services
                         foreach (var chunk in messages.Chunk(5))
                         {
                             // One DLL call per chunk; a refused batch is one missed poll, as it always was.
-                            Channel.SendBatch(chunk);
-                            readings.AddRange(ReadPendingMessages(Channel, ecu));
+                            channel.SendBatch(chunk);
+                            readings.AddRange(ReadPendingMessages(channel, ecu));
                         }
                     }
 

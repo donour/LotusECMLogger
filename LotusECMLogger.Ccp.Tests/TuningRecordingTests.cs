@@ -54,24 +54,38 @@ public sealed class TuningRecordingTests : IDisposable
         var channel = new HighSpeedChannel { Name = "coolant_temp", Address = CoolantTemp, Size = 1, Scale = 0.625, Offset = -40, Unit = "°C" };
         string note = LoggedChannel.From(channel, 20).ToNote();
         Assert.Equal("channel: coolant_temp @0x40001836 size=1 signed=0 scale=0.625 offset=-40 rate=20Hz unit=°C", note);
-        Assert.Equal(LoggedChannel.From(channel, 20), LoggedChannel.Parse(note));
+        Assert.True(LoggedChannel.TryParse(note, out var parsed));
+        Assert.Equal(LoggedChannel.From(channel, 20), parsed);
+        Assert.False(UnscaledChannel.TryParse(note, out _)); // a scaled line is not also an unscaled one
 
-        var old = LoggedChannel.Parse("engine_speed: 0x40001762 size=2 100Hz unit=rpm")!;
+        const string oldNote = "engine_speed: 0x40001762 size=2 100Hz unit=rpm";
+        Assert.False(LoggedChannel.TryParse(oldNote, out _)); // its scaling is not known
+        Assert.True(UnscaledChannel.TryParse(oldNote, out var old));
         Assert.Equal(("engine_speed", 0x40001762u, 2, 100, "rpm"), (old.Name, old.Address, old.Size, old.RateHz, old.Unit));
-        Assert.False(old.IsExact);                         // its scaling is not known
-        Assert.Null(LoggedChannel.Parse("Started: 2026-11-05T10:00:00.000000-05:00"));
+
+        // A channel line whose scaling cannot be inverted is unscaled, so the A2L can still supply one.
+        const string zeroScale = "channel: rpm @0x40001762 size=2 signed=0 scale=0 offset=0 rate=100Hz unit=rpm";
+        Assert.False(LoggedChannel.TryParse(zeroScale, out _));
+        Assert.True(UnscaledChannel.TryParse(zeroScale, out var unscaled));
+        Assert.Equal(("rpm", 0x40001762u, 2), (unscaled.Name, unscaled.Address, unscaled.Size));
+
+        const string other = "Started: 2026-11-05T10:00:00.000000-05:00";
+        Assert.False(LoggedChannel.TryParse(other, out _));
+        Assert.False(UnscaledChannel.TryParse(other, out _));
     }
 
     [Theory]
-    [InlineData(1, false, 0.625, -40, -21.25, 30UL)]       // a scaled byte
-    [InlineData(2, true, 1, 0, -5, 0xFFFBUL)]              // a negative word, two's complement
-    [InlineData(2, false, 0.25, 0, 1234.5, 4938UL)]
-    [InlineData(1, false, 1, 0, 300, null)]                // out of range for a byte
-    public void ColumnValuesTurnBackIntoRawBits(int size, bool signed, double scale, double offset, double value, ulong? bits)
+    [InlineData(1, false, 0.625, -40, -21.25, true, 30UL)]       // a scaled byte
+    [InlineData(2, true, 1, 0, -5, true, 0xFFFBUL)]              // a negative word, two's complement
+    [InlineData(2, false, 0.25, 0, 1234.5, true, 4938UL)]
+    [InlineData(1, false, 1, 0, 300, false, 0UL)]                // out of range for a byte
+    [InlineData(1, false, 0, 0, 5, false, 0UL)]                  // a zero scale cannot be inverted
+    public void ColumnValuesTurnBackIntoRawBits(int size, bool signed, double scale, double offset, double value, bool ok, ulong bits)
     {
         var channel = new LoggedChannel("x", 0x40000000, size, signed, scale, offset, 20, "");
-        Assert.Equal(bits, channel.BitsOf(value));
-        if (bits is ulong b) Assert.Equal(Math.Round((value - offset) / scale), RawValues.ToRaw(b, size, signed));
+        Assert.Equal(ok, channel.TryBitsOf(value, out ulong actual));
+        Assert.Equal(bits, actual);
+        if (ok) Assert.Equal(Math.Round((value - offset) / scale), RawValues.ToRaw(actual, size, signed));
     }
 
     // ── Recording against the simulated ECU ──────────────────────────────────────────────────────────────

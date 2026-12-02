@@ -1,3 +1,4 @@
+using System.Diagnostics.CodeAnalysis;
 using LotusECMLogger.Models;
 using LotusECMLogger.Services.A2l;
 using LotusECMLogger.Services.Ccp;
@@ -206,18 +207,19 @@ namespace LotusECMLogger.Services.Tuning
 
         /// <summary>
         /// A channel from a log that does not give its scaling (one from before the <c>channel:</c> preamble lines), with
-        /// the scaling of the A2L measurement at the same address and size; null when there is none, or it is not linear.
+        /// the scaling of the A2L measurement at the same address and size; false when there is none, or it is not linear.
         /// Such logs were scaled from the same catalog types, but a preset could override them, so this is a best guess.
         /// </summary>
-        public static LoggedChannel? Complete(A2lModule module, LoggedChannel channel)
+        public static bool TryComplete(A2lModule module, UnscaledChannel channel, [NotNullWhen(true)] out LoggedChannel? completed)
         {
             ArgumentNullException.ThrowIfNull(module);
             ArgumentNullException.ThrowIfNull(channel);
-            if (channel.IsExact) return channel;
+            completed = null;
             var measurement = module.Measurements.Values.FirstOrDefault(m =>
                 m.Address == channel.Address && m.DataType.Size() == channel.Size && !m.IsVirtual);
-            if (measurement is null || Linear(module.Compu(measurement.Conversion)) is not { } linear) return null;
-            return channel with { Signed = measurement.DataType.IsSigned(), Scale = linear.Scale, Offset = linear.Offset };
+            if (measurement is null || Linear(module.Compu(measurement.Conversion)) is not { } linear) return false;
+            completed = channel.WithScaling(measurement.DataType.IsSigned(), linear.Scale, linear.Offset);
+            return true;
         }
 
         /// <summary>physical = raw × Scale + Offset, when the conversion is that; else null.</summary>

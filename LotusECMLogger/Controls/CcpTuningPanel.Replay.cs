@@ -149,7 +149,7 @@ namespace LotusECMLogger.Controls
             if (loaded.Unreadable.Count > 0)
             {
                 // A log from before the channel: preamble lines: take each channel's scaling from the A2L at its address.
-                loaded = await Task.Run(() => TuningRecording.Load(path, c => TuningRecorder.Complete(resolved.Module, c)));
+                loaded = await Task.Run(() => TuningRecording.Load(path, resolved.Module));
                 if (loaded.Unreadable.Count > 0)
                     context.Log($"{loaded.Unreadable.Count} channel(s) cannot be replayed: the log does not say how they were scaled " +
                         $"(e.g. {string.Join(", ", loaded.Unreadable.Take(3).Select(c => c.Name))}).");
