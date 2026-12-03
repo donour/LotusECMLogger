@@ -110,6 +110,16 @@ namespace LotusECMLogger.Tests
         }
 
         [Fact]
+        public void ParseSupportedPids_AcceptsTheResponseIdItIsGiven()
+        {
+            byte[] tcu = [0x00, 0x00, 0x07, 0xE9, 0x49, 0x00, 0x10, 0x40, 0x00, 0x00];
+
+            Assert.Empty(Iso15765Service.ParseSupportedPIDsResponse(tcu, OBDIIMode.RequestVehicleInformation));
+            Assert.Equal([0x04, 0x0A],
+                Iso15765Service.ParseSupportedPIDsResponse(tcu, OBDIIMode.RequestVehicleInformation, 0x7E9));
+        }
+
+        [Fact]
         public void ParseSupportedPids_WrongMode_ReturnsEmpty()
         {
             var pids = Iso15765Service.ParseSupportedPIDsResponse(

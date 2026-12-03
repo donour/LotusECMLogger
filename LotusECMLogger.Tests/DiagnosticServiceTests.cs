@@ -327,6 +327,61 @@ namespace LotusECMLogger.Tests
             Assert.DoesNotContain(readings, r => r.Name == "ECU Serial Number");
         }
 
+        [Fact]
+        public void VehicleInfo_ReadsTheTcuIdentificationAfterTheEngine()
+        {
+            var links = new ScriptedLinkProvider()
+                .Reply([0x09, 0x00, 0x00], 0x49, 0x00, 0x40, 0x00, 0x00, 0x00)
+                .Reply([0x09, 0x02], [0x49, 0x02, 0x01, .. Ascii(Vin)])
+                // PIDs 0x04 and 0x0A; 0x02 is not offered, so it is not asked for.
+                .Reply(ECUDefinition.TCM, [0x09, 0x00], 0x49, 0x00, 0x10, 0x40, 0x00, 0x00)
+                .Reply(ECUDefinition.TCM, [0x09, 0x04], [0x49, 0x04, 0x01, .. Ascii("C132F0395"), 0, 0, 0, 0, 0, 0, 0])
+                .Reply(ECUDefinition.TCM, [0x09, 0x0A], [0x49, 0x0A, 0x01, .. Ascii("TCM\0-TransmissionCtl")]);
+
+            var readings = new VehicleInfoService(links).LoadVehicleData();
+
+            Assert.Contains(readings, r => r.Module == VehicleModules.Ecm && r.Name == "Vehicle Identification Number");
+            var tcu = readings.Where(r => r.Module == VehicleModules.Tcu).ToList();
+            Assert.Equal(["Calibration ID", "ECU Name"], tcu.Select(r => r.Name));
+            Assert.Equal("C132F0395", tcu[0].Value);
+            Assert.DoesNotContain("0902", links.Exchanges.Where(e => e.Ecu.ResponseId == ECUDefinition.TCM.ResponseId)
+                .Select(e => Convert.ToHexString(e.Request)));
+            // The engine's link is closed before the TCU's opens, and both are closed at the end.
+            Assert.Equal(ECUDefinition.ECM.ResponseId, links.Exchanges[0].Ecu.ResponseId);
+            Assert.Equal(ECUDefinition.TCM.ResponseId, links.Exchanges[^1].Ecu.ResponseId);
+            Assert.Equal(2, links.LinksOpened);
+            Assert.Equal(0, links.LinksOpen);
+        }
+
+        [Fact]
+        public void VehicleInfo_SilentTcuIsOneStatusRowAtTheShortTimeout()
+        {
+            var links = new ScriptedLinkProvider()
+                .Reply([0x09, 0x00, 0x00], 0x49, 0x00, 0x40, 0x00, 0x00, 0x00)
+                .Reply([0x09, 0x02], [0x49, 0x02, 0x01, .. Ascii(Vin)]);
+
+            var readings = new VehicleInfoService(links).LoadVehicleData();
+
+            var tcu = Assert.Single(readings, r => r.Module == VehicleModules.Tcu);
+            Assert.Equal("Status", tcu.Name);
+            Assert.Contains("no answer at 0x7E1", tcu.Value);
+            var probe = Assert.Single(links.Exchanges, e => e.Ecu.ResponseId == ECUDefinition.TCM.ResponseId);
+            Assert.Equal(1500, probe.TimeoutMs);
+            Assert.Contains(readings, r => r.Name == "Vehicle Identification Number");
+        }
+
+        [Fact]
+        public void VehicleInfo_TcuRejectingMode09NamesTheNrc()
+        {
+            var links = new ScriptedLinkProvider()
+                .Reply(ECUDefinition.TCM, [0x09, 0x00], 0x7F, 0x09, 0x11);
+
+            var readings = new VehicleInfoService(links).LoadVehicleData();
+
+            var tcu = Assert.Single(readings, r => r.Module == VehicleModules.Tcu);
+            Assert.Contains("NRC 0x11", tcu.Value);
+        }
+
         // ── Performance history ────────────────────────────────────────────────────────────
 
         [Fact]

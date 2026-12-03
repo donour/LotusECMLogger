@@ -69,8 +69,10 @@ namespace LotusECMLogger.Controls
 
         private async void setVinButton_Click(object? sender, EventArgs e)
         {
+            // The engine's VIN: the dialog writes it, and the TCU may report its own.
             var currentVin = vehicleDataSnapshot
-                .FirstOrDefault(r => r.Name == "Vehicle Identification Number")?.Value?.Trim();
+                .FirstOrDefault(r => r.Module == VehicleModules.Ecm && r.Name == "Vehicle Identification Number")
+                ?.Value?.Trim();
 
             using var dialog = new SetVinDialog(_vinSetService, currentVin);
             var result = dialog.ShowDialog(this);
@@ -170,7 +172,8 @@ namespace LotusECMLogger.Controls
                 UpdateVehicleInfoView();
                 SetHighSpeedIndicator(highSpeedState);
 
-                MessageBox.Show($"Successfully loaded {readings.Count} vehicle data points!",
+                int engineCount = readings.Count(r => r.Module == VehicleModules.Ecm);
+                MessageBox.Show($"Successfully loaded {engineCount} engine data points" + TcuSummary(readings) + "!",
                     "Load Complete", MessageBoxButtons.OK, MessageBoxIcon.Information);
             }
             catch (Exception ex)
@@ -199,7 +202,8 @@ namespace LotusECMLogger.Controls
             // Probe whether the high-speed channel logger is present, using the same open-session +
             // identify handshake as the High-Speed Log tab's Test Connection button. Opens its own
             // temporary CAN session, so it runs after the channels above are closed.
-            var highSpeedState = ProbeHighSpeedState(adapterBlocked, ecuAlive: readings.Count > 0);
+            var highSpeedState = ProbeHighSpeedState(adapterBlocked,
+                ecuAlive: readings.Any(r => r.Module == VehicleModules.Ecm));
 
             return (readings, highSpeedState);
         }
@@ -212,14 +216,41 @@ namespace LotusECMLogger.Controls
             dynoModeButton.Enabled = !adapter.Blocked;
         }
 
+        /// <summary>The message box's TCU clause: how many values it gave, or that it gave none.</summary>
+        private static string TcuSummary(List<VehicleParameterReading> readings)
+        {
+            var tcu = readings.Where(r => r.Module == VehicleModules.Tcu).ToList();
+            bool statusOnly = tcu.Count == 1 && tcu[0].Name == "Status";
+            return tcu.Count == 0 || statusOnly
+                ? " (TCU: none)"
+                : $" and {tcu.Count} TCU data point{(tcu.Count == 1 ? "" : "s")}";
+        }
+
+        /// <summary>One list group per module, in the order the service returns them.</summary>
+        private static string GroupHeader(string module) => module switch
+        {
+            VehicleModules.Ecm => "Engine (ECM)",
+            VehicleModules.Tcu => $"Transmission (TCU at 0x{ECUDefinition.TCM.RequestId:X3})",
+            _ => module,
+        };
+
         private void UpdateVehicleInfoView()
         {
             vehicleInfoView.BeginUpdate();
             vehicleInfoView.Items.Clear();
+            vehicleInfoView.Groups.Clear();
 
+            var groups = new Dictionary<string, ListViewGroup>();
             foreach (var reading in vehicleDataSnapshot)
             {
-                var item = new ListViewItem(reading.Name);
+                if (!groups.TryGetValue(reading.Module, out var group))
+                {
+                    group = new ListViewGroup(reading.Module, GroupHeader(reading.Module));
+                    groups[reading.Module] = group;
+                    vehicleInfoView.Groups.Add(group);
+                }
+
+                var item = new ListViewItem(reading.Name, group);
                 item.SubItems.Add(reading.Value);
                 item.SubItems.Add(reading.Unit);
 

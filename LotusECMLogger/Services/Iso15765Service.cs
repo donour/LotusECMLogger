@@ -319,12 +319,13 @@ namespace LotusECMLogger.Services
             return message;
         }
 
-        internal static List<int> ParseSupportedPIDsResponse(byte[] data, OBDIIMode mode)
+        /// <param name="responseId">The answering ECU's response CAN ID: the ECM's 0x7E8 unless given.</param>
+        internal static List<int> ParseSupportedPIDsResponse(byte[] data, OBDIIMode mode, uint responseId = 0x7E8)
         {
             var supportedPIDs = new List<int>();
 
             // Check minimum length and response header
-            if (data.Length < 6 || data[0] != 0x00 || data[1] != 0x00 || data[2] != 0x07 || data[3] != 0xE8)
+            if (data.Length < 6 || (uint)((data[0] << 24) | (data[1] << 16) | (data[2] << 8) | data[3]) != responseId)
             {
                 return supportedPIDs;
             }

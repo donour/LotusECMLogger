@@ -24,6 +24,14 @@ namespace LotusECMLogger.Services
 
         public List<VehicleParameterReading> LoadVehicleData()
         {
+            // One link at a time: the engine's is closed before the TCU's opens.
+            var readings = LoadEngineData();
+            readings.AddRange(LoadTcuData());
+            return readings;
+        }
+
+        private List<VehicleParameterReading> LoadEngineData()
+        {
             var readings = new List<VehicleParameterReading>();
 
             // Temporary connection scoped to this load; disposed before the caller runs any
@@ -64,6 +72,98 @@ namespace LotusECMLogger.Services
             return readings;
         }
 
+        /// <summary>Mode 0x09 PIDs read from the TCU, all of which <see cref="ParseVehicleInfoPID"/> decodes.</summary>
+        private static readonly int[] TcuIdentificationPids = [0x02, 0x04, 0x06, 0x0A];
+
+        /// <summary>
+        /// The TCU's Mode 0x09 identification (VIN, calibration ID, CVN, ECU name), best effort, at
+        /// the second OBD-II ECU slot the trouble-code tab also reads. Nothing proves a Lotus TCU
+        /// answers there, and an AEM wideband can sit on the same IDs; anything short of an answer
+        /// becomes one row saying why, at the trouble-code read's short timeout, so a car without
+        /// a TCU costs the load about a second and a half.
+        /// </summary>
+        private List<VehicleParameterReading> LoadTcuData()
+        {
+            var tcu = ECUDefinition.TCM;
+            string slot = $"0x{tcu.RequestId:X3}";
+            int probeTimeoutMs = (int)DtcReadPlan.TcuTimeout.TotalMilliseconds;
+
+            IDiagnosticLink link;
+            try
+            {
+                link = _links.OpenDiagnostic(tcu);
+            }
+            catch (Exception ex)
+            {
+                return [TcuStatus($"Not available: the adapter could not open a link to {slot} ({ex.Message})")];
+            }
+
+            using (link)
+            {
+                DiagnosticReply supported;
+                try
+                {
+                    supported = link.Exchange([(byte)OBDIIMode.RequestVehicleInformation, 0x00], echoLength: 1,
+                        timeoutMs: probeTimeoutMs);
+                }
+                catch (Exception ex)
+                {
+                    return [TcuStatus($"Not available: {ex.Message}")];
+                }
+
+                if (supported.Nrc is byte nrc)
+                    return [TcuStatus($"Not available: {slot} rejected Mode 09 (NRC 0x{nrc:X2})")];
+                if (supported.Message is not byte[] bitmap)
+                    return [TcuStatus($"Not available: no answer at {slot}")];
+
+                var pids = Iso15765Service.ParseSupportedPIDsResponse(
+                    bitmap, OBDIIMode.RequestVehicleInformation, tcu.ResponseId);
+
+                var readings = new List<VehicleParameterReading>();
+                foreach (int pid in TcuIdentificationPids.Where(pids.Contains))
+                {
+                    // The module has answered, so a multi-frame reply (VIN, CVN) gets the usual wait.
+                    if (ReadMode09Payload(link, (byte)pid) is byte[] payload
+                        && ParseVehicleInfoPID(pid, payload) is VehicleParameterReading reading)
+                    {
+                        readings.Add(reading with { Module = VehicleModules.Tcu });
+                    }
+                }
+
+                if (readings.Count == 0)
+                    readings.Add(TcuStatus($"Answered at {slot} but returned no identification"));
+                return readings;
+            }
+        }
+
+        private static VehicleParameterReading TcuStatus(string status) => new()
+        {
+            Name = "Status",
+            Value = status,
+            Unit = "",
+            Module = VehicleModules.Tcu,
+        };
+
+        /// <summary>
+        /// One Mode 0x09 PID's data after its item count (49 pid count data...), as
+        /// <see cref="Iso15765Service.GetPID"/> returns it, or null without a positive reply.
+        /// </summary>
+        private static byte[]? ReadMode09Payload(IDiagnosticLink link, byte pid)
+        {
+            try
+            {
+                var reply = link.Exchange([(byte)OBDIIMode.RequestVehicleInformation, pid], echoLength: 1);
+                // 4 ISO-TP header + 0x49 + PID + item count
+                if (reply.Message is byte[] data && data.Length > 7)
+                    return data[7..];
+            }
+            catch (Exception ex)
+            {
+                Debug.WriteLine($"Failed to read TCU Mode 09 PID 0x{pid:X2}: {ex.Message}");
+            }
+            return null;
+        }
+
         private static VehicleParameterReading? ParseVehicleInfoPID(int pid, byte[] data)
         {
             // Parse based on PID
@@ -99,7 +199,7 @@ namespace LotusECMLogger.Services
         {
             if (data.Length >= 10)
             {
-                var calId = Encoding.UTF8.GetString(data);
+                var calId = Encoding.UTF8.GetString(data).TrimEnd('\0', ' ');
 
                 return new VehicleParameterReading
                 {
@@ -132,7 +232,7 @@ namespace LotusECMLogger.Services
         {
             if (data.Length >= 10)
             {
-                var ecuName = Encoding.UTF8.GetString(data);
+                var ecuName = Encoding.UTF8.GetString(data).TrimEnd('\0', ' ');
 
                 return new VehicleParameterReading
                 {

@@ -162,7 +162,7 @@ C# port of `hc08_patcher/hc08_tps_sync.py`; the spec and test vectors are in `hc
 ### UI Components
 
 #### MainWindow - Top-Level Tabs
-1. **Vehicle Information**: VIN, calibration ID, CVN (hex), octane scalers per cylinder; includes Learned Data Reset button (OBD Mode 0x11)
+1. **Vehicle Information**: VIN, calibration ID, CVN (hex), octane scalers per cylinder, then the TCU's Mode 09 identification (VIN, cal ID, CVN, ECU name) at 0x7E1/0x7E9 in its own list group (`VehicleParameterReading.Module`; a silent or refusing TCU is one Status row after a 1.5 s probe, never a failed load); includes Learned Data Reset button (OBD Mode 0x11)
 2.**Performance History**: Variant-aware Evora Mode 22 0x03xx reader with Overview, Usage, and Events subtabs  
 3. **Live Data**: Sub-tabs — High-Speed Log and OBD-II Logging (Logger + Logging Config)
 4. **ECU Coding**: Vehicle configuration bit field editor
