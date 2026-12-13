@@ -1,0 +1,67 @@
+{
+  // Load diagnostics preset for the C132E0278 (GT430) ECU: the two load estimators (MAF and alpha-N),
+  // which one the ECU selected, and what that load turned into (fuel mass, pulse widths, spark).
+  //
+  // Per-cylinder values live in [6] arrays the catalog hides, so they are listed as explicit address
+  // channels (base + element offset):
+  //   obd_ii_ign_adv_per_cylinder  i16_angle_1/4deg[6]  @ 0x40001924  (2 B signed, deg = raw/4)
+  //   ign_knock_retard             u8_angle_1/4deg[6]   @ 0x40001e30  (1 B, deg = raw/4, learned)
+  //
+  // Rates: 100 Hz: speed, throttle, both load paths, the selected load and its outputs;
+  //  50 Hz: transient/fuelling context and O2; 10 Hz: trims and the slow correction terms.
+  "name": "GT430 Load Diagnostics (C132E0278)",
+  "description": "MAF vs alpha-N load: both estimators, their difference and the selected source, load per stroke, injector pulse widths, fuel mass, spark target, per-cylinder advance and knock retard, the torque limiter and its load ceiling, MAP, AFR, O2 and short-term trims.",
+  "ecuVersion": "C132E0278",
+  "channels": [
+    // ── 100 Hz ───────────────────────────────────────────────────────────────────────────────────
+    { "symbol": "engine_speed_16bit",            "rate": 100 },
+    { "symbol": "tps_16bit",                     "rate": 100 },
+    { "symbol": "obd_ii_maf_flow",               "rate": 100 },   // MAF flow (mg/s = val*10)
+    { "symbol": "obd_ii_maf_flow_last",          "rate": 100 },   // Previous MAF flow sample (mg/s = val*10)
+    { "symbol": "load_measured_maf",             "rate": 100 },   // MAF-derived load (mg/stroke)
+    { "symbol": "load_computed_alphaN",          "rate": 100 },   // Alpha-N load (mg/stroke)
+    { "symbol": "load_maf_vs_alphaN_difference", "rate": 100 },   // Disagreement between the two (mg/stroke)
+    { "symbol": "load_source_is_alphaN",         "rate": 100 },   // 1 = alpha-N selected, 0 = MAF
+    { "symbol": "load_mass_per_stroke",          "rate": 100 },   // Selected load (mg/stroke = val*4)
+    { "symbol": "inj_pw_b1_limited",             "rate": 100 },   // Bank-1 pulse before trims (us)
+    { "symbol": "ign_adv_target",                "rate": 100 },   // Spark target (deg = val/4)
+
+    // Ignition advance per cylinder — obd_ii_ign_adv_per_cylinder, i16_angle_1/4deg[6] @ 0x40001924
+    { "name": "Ign Advance Cyl 1", "address": "0x40001924", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Ign Advance Cyl 2", "address": "0x40001926", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Ign Advance Cyl 3", "address": "0x40001928", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Ign Advance Cyl 4", "address": "0x4000192a", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Ign Advance Cyl 5", "address": "0x4000192c", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Ign Advance Cyl 6", "address": "0x4000192e", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+
+    // Knock retard per cylinder — ign_knock_retard, u8_angle_1/4deg[6] @ 0x40001e30 (learned)
+    { "name": "Knock Retard Cyl 1", "address": "0x40001e30", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Knock Retard Cyl 2", "address": "0x40001e31", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Knock Retard Cyl 3", "address": "0x40001e32", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Knock Retard Cyl 4", "address": "0x40001e33", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Knock Retard Cyl 5", "address": "0x40001e34", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+    { "name": "Knock Retard Cyl 6", "address": "0x40001e35", "size": 1, "scale": 0.25, "unit": "deg", "defaultSelected": true, "rate": 100 },
+
+    // ── 50 Hz ────────────────────────────────────────────────────────────────────────────────────
+    { "symbol": "transient_load_timer",          "rate": 50 },    // Transient load timer (ms = val*5)
+    { "symbol": "obd_ii_manifold_pressure",      "rate": 50 },    // MAP (mbar)
+    { "symbol": "afr_commanded",                 "rate": 50 },    // AFR target (val/100)
+    { "symbol": "inj_fuel_mass_required",        "rate": 50 },    // Fuel mass per injection (mg = val/100)
+    { "symbol": "inj_pw_b2_limited",             "rate": 50 },    // Bank-2 pulse before trims (us)
+    { "symbol": "obd_ii_o2_sensor1_voltage",     "rate": 50 },    // Bank-1 pre-cat O2 (V)
+    { "symbol": "obd_ii_o2_sensor5_voltage",     "rate": 50 },    // Bank-2 pre-cat O2 (V)
+    { "symbol": "ign_comp_torque_reduction",     "rate": 50 },    // Torque-model spark reduction (<= 0, deg = val/4)
+
+    // Torque limiter: the limit, its load ceiling, whether it is clipping, and the torque it is judged against
+    { "symbol": "torque_limit",                  "rate": 50 },    // min(CAL_torque_limit_by_rpm[gear][rpm], CAL_torque_limit_by_coolant) (Nm, raw x 2 from the u8 table)
+    { "symbol": "load_limit_from_torque_limit",  "rate": 50 },    // torque_limit through CAL_torque_torque_to_load (mg/stroke); 0xFFFF = no limit applies
+    { "symbol": "tps_torque_limit_applied",      "rate": 50 },    // 1 = the limiter is actually clipping the throttle
+    { "symbol": "torque_estimated_actual_load",  "rate": 50 },    // ECU's estimate of current torque, to compare against torque_limit (catalog type "short": raw counts)
+
+    // ── 10 Hz ────────────────────────────────────────────────────────────────────────────────────
+    { "symbol": "stft_bank1",                    "rate": 10 },
+    { "symbol": "stft_bank2",                    "rate": 10 },
+    { "symbol": "load_alphaN_maf_error_correction", "rate": 10 }, // Alpha-N vs MAF correction factor (val/100)
+    { "symbol": "obd_ii_manifold_temp",          "rate": 10 }     // Manifold air temp (°C)
+  ]
+}

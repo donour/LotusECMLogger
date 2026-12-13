@@ -44,7 +44,7 @@ public class HighSpeedLogGoldenTests
     {
         get
         {
-            var all = new TheoryData<string> { "B132E0091_fuel_feedback_ignition.json", "B132E0091_fuel_idle_diagnostics.json" };
+            var all = new TheoryData<string> { "B132E0091_fuel_feedback_ignition.json", "B132E0091_fuel_idle_diagnostics.json", "C132E0278_load_diagnostics.json" };
             foreach (string preset in Presets) all.Add(preset);
             return all;
         }
