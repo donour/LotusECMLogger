@@ -120,7 +120,8 @@ public class FirmwareSimulatorTests
         var seen = new List<string>();
         var report = await CcpSelfTest.RunAsync(master, QuickSelfTest(profile), new SyncProgress<CcpCheckResult>(r => seen.Add(r.Name)));
 
-        Assert.Equal(CcpCheckStatus.Pass, report.Overall);
+        Assert.True(report.Overall == CcpCheckStatus.Pass, string.Join("\n",
+            report.Checks.Where(c => c.Status is not (CcpCheckStatus.Pass or CcpCheckStatus.Skipped)).Select(c => $"{c.Name}: {c.Status}, {c.Detail}")));
         Assert.Equal(profile.CalibrationId, report.Build);
         Assert.Equal(report.Checks.Select(c => c.Name), seen);
         Assert.Equal(CcpCheckStatus.Skipped, report.Checks.Single(c => c.Name == "Engine speed").Status);

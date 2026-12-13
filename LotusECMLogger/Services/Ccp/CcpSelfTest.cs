@@ -239,8 +239,6 @@ public static class CcpSelfTest
             long overruns = 0;
             var unwrap = new long[events.Count];
             var lastRaw = new uint[events.Count];
-            long samplesBeforeRead = 0, samplesDuringRead = 0;
-            bool reading = false, readDone = false;
 
             using var window = CancellationTokenSource.CreateLinkedTokenSource(ct);
             window.CancelAfter(Options.DaqWindow);
@@ -257,8 +255,6 @@ public static class CcpSelfTest
                         last[i] = unwrap[i];
                         counts[i]++;
                         if (sample.Overrun) overruns++;
-                        if (Volatile.Read(ref reading)) Interlocked.Increment(ref samplesDuringRead);
-                        else if (!Volatile.Read(ref readDone)) Interlocked.Increment(ref samplesBeforeRead);
                     }
                 }
                 catch (OperationCanceledException) { }
@@ -267,10 +263,12 @@ public static class CcpSelfTest
             // Memory access while every list streams: the read must succeed and DAQ must keep flowing meanwhile.
             int readLength = Math.Min(1024, Region?.Length ?? 1024);
             await Task.Delay(TimeSpan.FromTicks(Options.DaqWindow.Ticks / 3), ct).ConfigureAwait(false);
-            Volatile.Write(ref reading, true);
+            // Counted where the receive loop takes each sample in, not where the pump consumes it: the pump may
+            // run late, so its view of "during the read" depends on thread scheduling.
+            long Received() => Enumerable.Range(0, events.Count).Sum(subscription.SamplesFor);
+            long beforeRead = Received();
             var concurrent = await Master.ReadAsync(address, readLength, cancellationToken: ct).ConfigureAwait(false);
-            Volatile.Write(ref reading, false);
-            Volatile.Write(ref readDone, true);
+            long samplesDuringRead = Received() - beforeRead;
             bool readMatches = Region is not { } region || concurrent.AsSpan().SequenceEqual(region.AsSpan(0, readLength));
 
             await pump.ConfigureAwait(false);
