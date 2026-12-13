@@ -2,8 +2,8 @@
   // Fuel/injection diagnostics preset for the B132E0091 ECU: traces the AFR pipeline from the
   // load/temp axes through target/enrichment, knock PE contribution, flow conversion and pulse
   // width to the closed-loop trims. Port of C132E0278_fuel_diagnostics.json with these deltas:
-  //   - No TMAP sensor: airflow comes from the MAF (maf_flow_1, plus its raw sensor voltage
-  //     sensor_adc_maf1) and IAT from airtemp_ambient;
+  //   - No TMAP sensor: airflow comes from the MAF (obd_ii_maf_flow, plus its raw sensor voltage
+  //     sensor_adc_maf) and IAT from airtemp_ambient;
   //     the obd_ii_manifold_temp channel has no equivalent here.
   //   - No fuel pressure sensor: inj_flow_rate is a fixed-rail calibration value, so battery
   //     voltage + inj_deadtime_base stand in as the delivery-side health channels.
@@ -38,19 +38,19 @@
       "rate": 50
     },
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 50
     }, // Primary MAF — airflow basis of the fuel calc (mg/s = val*10)
     {
-      "symbol": "sensor_adc_maf1",
+      "symbol": "sensor_adc_maf",
       "rate": 50
-    }, // Raw primary MAF sensor voltage (V = val*5/1023) — pre-transfer-function input to maf_flow_1;
+    }, // Raw primary MAF sensor voltage (V = val*5/1023) — pre-transfer-function input to obd_ii_maf_flow;
     {
       "symbol": "load_source_is_alphaN",
       "rate": 50
     },
-    // pair with maf_flow_1 to separate a sensor/wiring fault from a wrong CAL_sensor_maf_scaling curve.
-    // (sensor_adc_maf2 is the secondary element if the two MAF flows disagree.)
+    // pair with obd_ii_maf_flow to separate a sensor/wiring fault from a wrong CAL_sensor_maf_scaling curve.
+    // (sensor_adc_maf_last is the secondary element if the two MAF flows disagree.)
     {
       "symbol": "coolant_temp",
       "rate": 1

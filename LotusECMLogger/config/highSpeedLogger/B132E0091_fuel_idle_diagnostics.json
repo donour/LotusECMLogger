@@ -33,15 +33,15 @@
       "rate": 50
     },
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 50
     }, // Primary MAF — airflow basis of the fuel calc (mg/s = val*10)
     {
-      "symbol": "sensor_adc_maf1",
+      "symbol": "sensor_adc_maf",
       "rate": 50
-    }, // Raw primary MAF sensor voltage (V = val*5/1023) — pre-transfer-function input to maf_flow_1;
-    // pair with maf_flow_1 to separate a sensor/wiring fault from a wrong CAL_sensor_maf_scaling curve.
-    // (sensor_adc_maf2 is the secondary element if the two MAF flows disagree.)
+    }, // Raw primary MAF sensor voltage (V = val*5/1023) — pre-transfer-function input to obd_ii_maf_flow;
+    // pair with obd_ii_maf_flow to separate a sensor/wiring fault from a wrong CAL_sensor_maf_scaling curve.
+    // (sensor_adc_maf_last is the secondary element if the two MAF flows disagree.)
     {
       "symbol": "load_source_is_alphaN",
       "rate": 50

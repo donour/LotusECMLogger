@@ -31,7 +31,7 @@
 
     { "symbol": "afr_target",            "rate": 50 },
     { "symbol": "manifold_pressure_calculated", "rate": 50 }, // This NA ECU models MAP rather than measuring it
-    { "symbol": "maf_flow_1",            "rate": 50 },
+    { "symbol": "obd_ii_maf_flow",       "rate": 50 },
     { "symbol": "load_mass_per_stroke",  "rate": 50 },
     { "symbol": "torque_limit_external_and_internal", "rate": 50 },
     { "symbol": "torque_net_engine_combustion",       "rate": 50 },

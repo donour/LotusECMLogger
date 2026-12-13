@@ -7,7 +7,7 @@
   // being learned into, and the LEA_* cells and injector offsets they eventually settle into.
   //
   // Three tiers, by what each channel is for:
-  //   Tier 1 (20 Hz) — the measurement itself. maf_flow_1 is the X axis: the learn zones are
+  //   Tier 1 (20 Hz) — the measurement itself. obd_ii_maf_flow is the X axis: the learn zones are
   //     defined on airflow (see CAL_inj_fuel_learn_zone_2_maf_min/max), so every trim value here is
   //     read against it. stft -> stft_filtered -> ltft is the correction chain in order, and the
   //     pre-trim vs OBD-reported pulse widths bracket what the chain actually bought.
@@ -50,14 +50,14 @@
     // Ordered to pack the ECU's 7-byte frames tightly (6 frames). Adjacency here is a packing
     // artefact, not a grouping claim.
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 20
     }, // X-AXIS. Primary MAF airflow after CAL_sensor_maf_scaling (mg/s = raw*10). The learn zones
     // are bounded on this value, so it decides which cell a sample belongs to.
     {
-      "symbol": "sensor_adc_maf1",
+      "symbol": "sensor_adc_maf",
       "rate": 20
-    }, // Raw primary MAF volts (V = raw*5/1023), pre-transfer-function. Paired with maf_flow_1 above
+    }, // Raw primary MAF volts (V = raw*5/1023), pre-transfer-function. Paired with obd_ii_maf_flow above
     // this separates the two failure modes the learned cells otherwise blur together: volts flat or
     // pegged = sensor/wiring, volts clean but flow wrong = the CAL_sensor_maf_scaling curve, which
     // is what the LEA_* cells will spend the log trying to correct for.
@@ -299,10 +299,10 @@
       "defaultSelected": false
     }, // Bank 2 pulse width AFTER trim (us)
     {
-      "symbol": "maf_flow_2",
+      "symbol": "obd_ii_maf_flow_last",
       "rate": 20,
       "defaultSelected": false
-    }, // Secondary MAF airflow (mg/s = raw*10) — cross-check against the maf_flow_1 X axis
+    }, // Secondary MAF airflow (mg/s = raw*10) — cross-check against the obd_ii_maf_flow X axis
     {
       "symbol": "obd_ii_o2_sensor2_voltage",
       "rate": 5,

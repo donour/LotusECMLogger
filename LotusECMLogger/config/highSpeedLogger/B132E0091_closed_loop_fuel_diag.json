@@ -11,7 +11,7 @@
   //   - Is the loop even closed? afr_target away from the stoich/closed-loop value means the ECU is
   //     in open-loop enrichment and STFT/LTFT below are not being driven by the O2 sensors.
   //   - Is a trim error a MAF metering problem or an alpha-N/throttle-model problem? Compare
-  //     sensor_adc_maf1 (raw sensor volts, pre-transfer-function) against maf_flow_1 (post
+  //     sensor_adc_maf (raw sensor volts, pre-transfer-function) against obd_ii_maf_flow (post
   //     CAL_sensor_maf_scaling) and against load_alphaN_trim_factor (the ECU's learned alpha-N
   //     correction).
   //   - Are the O2 sensors switching, and are STFT/LTFT chasing them symmetrically per bank?
@@ -56,7 +56,7 @@
       "rate": 50
     }, // Load from the MAF path (mg/stroke)
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 50
     }, // Primary MAF airflow after CAL_sensor_maf_scaling (mg/s = raw*10)
     {
@@ -69,7 +69,7 @@
       "rate": 50
     }, // Load from the throttle+RPM model (mg/stroke)
     {
-      "symbol": "sensor_adc_maf1",
+      "symbol": "sensor_adc_maf",
       "rate": 50
     }, // Raw primary MAF volts (V = raw*5/1023) — flat/pegged here = sensor/wiring, not curve
     {

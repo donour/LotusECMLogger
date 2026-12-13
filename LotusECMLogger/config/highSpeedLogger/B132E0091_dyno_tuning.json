@@ -286,7 +286,7 @@
     }, // Soft rev-limit RPM -- where limiter intervention begins
 
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 50
     }, // Primary MAF airflow (mg/s = raw*10)
     {

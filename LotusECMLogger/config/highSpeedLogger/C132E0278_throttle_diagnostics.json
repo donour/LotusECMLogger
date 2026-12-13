@@ -87,7 +87,7 @@
     { "symbol": "load_selected_raw",                  "rate": 10 },                                     // Selected load (mg/stroke)
     { "symbol": "load_maf_vs_alphaN_difference",      "rate": 10 },                                     // Disagreement between the two estimators (mg/stroke)
     { "symbol": "load_measured_maf",                  "rate": 10 },                                     // MAF-derived load (mg/stroke)
-    { "symbol": "maf_flow",                           "rate": 10 },                                     // Raw MAF (mg/s = val*10)
+    { "symbol": "obd_ii_maf_flow",                    "rate": 10 },                                     // Raw MAF (mg/s = val*10)
     { "symbol": "load_computed_alphaN",               "rate": 10 },                                     // Alpha-N load (mg/stroke)
     { "symbol": "load_density_compensated",           "rate": 10 },                                     // Density-corrected load, the X axis of CAL_load_to_tps_mapping
     { "symbol": "tps_from_load_lea",                  "rate": 10, "scale": 1.0, "unit": "%" },          // LEA_torque_torque_to_tps_scaling multiplier on the load->tps map (100 = 1.00x)

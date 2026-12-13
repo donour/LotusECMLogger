@@ -69,8 +69,8 @@ the `ecuVersion`). These CSVs live in the project and are build-copied to the ou
 - **A preset may only use channels from its own `ecuVersion` catalog.** Symbol names are checked at
   load time, but explicit `address` channels are not — an address copied from the other ECU's preset
   reads a plausible-looking wrong location silently. The symbol names differ between ECUs too
-  (`map`/`manifold_pressure_calculated`, `iat`/`air_temp_intake`, `afr_commanded`/`afr_target`,
-  `maf_flow`/`maf_flow_1`), so porting a preset means re-resolving every channel, not just the
+  (`map`/`manifold_pressure_calculated`, `obd_ii_iat`/`airtemp_ambient`, `afr_commanded`/`afr_target`),
+  so porting a preset means re-resolving every channel, not just the
   addresses.
 - Files are JSONC (comments and trailing commas allowed) and are copied to the app output directory,
   so no rebuild is needed to add or edit a preset.

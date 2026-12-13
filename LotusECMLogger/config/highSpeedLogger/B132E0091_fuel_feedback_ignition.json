@@ -56,7 +56,7 @@
       "rate": 50
     }, // Alpha-N load candidate (mg/stroke)
     {
-      "symbol": "maf_flow_1",
+      "symbol": "obd_ii_maf_flow",
       "rate": 50
     }, // Primary MAF flow (mg/s = raw*10)
 
