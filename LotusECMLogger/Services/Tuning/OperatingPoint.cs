@@ -185,7 +185,7 @@ namespace LotusECMLogger.Services.Tuning
     /// <summary>
     /// Streams the inputs of an item's bound axes over its own DAQ watch (Phase 6e) and places the operating point on
     /// the item's axes, using the image's raw axis points (the ECU's, while live sync keeps them in step). A running
-    /// recording streams every input already, so the Tuning page reads that instead and needs no watch.
+    /// recording streams every input already, so the Calibration page reads that instead and needs no watch.
     /// </summary>
     public sealed class LiveCursor : IAsyncDisposable, IRawValueSource
     {

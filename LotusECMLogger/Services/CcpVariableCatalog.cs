@@ -6,7 +6,7 @@ using LotusECMLogger.Services.Ccp;
 namespace LotusECMLogger.Services
 {
     /// <summary>
-    /// One ECU variable as the CCP tab shows it: a named address with its scaling, joined from the build's symbol
+    /// One ECU variable as the Live Tuning tab shows it: a named address with its scaling, joined from the build's symbol
     /// catalog and the ECU's own variable table (the T6 registry). Either side may be missing: unnamed registry
     /// entries appear as <c>var#index</c>, and catalog symbols outside the registry have no index.
     /// </summary>

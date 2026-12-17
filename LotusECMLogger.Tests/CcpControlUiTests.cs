@@ -10,7 +10,7 @@ using static LotusECMLogger.Tests.UiTestHost;
 namespace LotusECMLogger.Tests;
 
 /// <summary>
-/// Drives the real CCP tab against the simulated T6 inside a real message loop: connect and identify, read and
+/// Drives the real Live Tuning tab against the simulated T6 inside a real message loop: connect and identify, read and
 /// write memory, watch a variable, follow the traffic view, run the self-test and disconnect. Set
 /// CCP_UI_RENDER_DIR to also save a PNG of each sub-tab.
 /// </summary>
@@ -160,7 +160,7 @@ public class CcpControlUiTests
         var header = Named<Panel>(control, "connectionPanel");
         int fullHeader = header.Height;
         tabs.SelectedTab = tabs.TabPages["tuningPage"];
-        // The Tuning page takes the room: a one-row header and a one-line log strip.
+        // The Calibration page takes the room: a one-row header and a one-line log strip.
         Assert.True(header.Height < fullHeader / 2);
         Assert.False(Named<ListView>(control, "infoListView").Visible);
         Assert.False(log.Visible);

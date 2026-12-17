@@ -7,7 +7,7 @@ using LotusECMLogger.Services.Tuning;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The Tuning page's replay (steps 3 and 4 of recording and replay): open a recording to see its calibration as it
+    /// The Calibration page's replay (steps 3 and 4 of recording and replay): open a recording to see its calibration as it
     /// stood at any moment, the cursor where the ECU was reading the shown table, and (Cells read) how long it spent at
     /// each cell. A timeline scrubs or plays the recording, with a tick at each calibration write. Replay is read-only:
     /// closing it returns to the calibration that was open before.

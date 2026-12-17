@@ -16,10 +16,10 @@ namespace LotusECMLogger
         private OBDLoggerControl? obdLoggerControl;
         private PerformanceHistoryControl? performanceHistoryControl;
 
-        // One CCP session (and J2534 adapter) shared by the CCP tab, the high-speed logger, Snapshots, Erase Model
+        // One CCP session (and J2534 adapter) shared by the Live Tuning tab, the high-speed logger, Snapshots, Erase Model
         // Info and the Vehicle Info probe; it opens on first use and closes when the last of them lets go.
         private readonly CcpSessionHost ccpHost = HighSpeedLogService.CreateJ2534Host();
-        private readonly TabPage ccpTab = new("CCP") { Name = "ccpTab", UseVisualStyleBackColor = true };
+        private readonly TabPage ccpTab = new("Live Tuning") { Name = "ccpTab", UseVisualStyleBackColor = true };
         private CcpControl? ccpControl;
 
         // Passive raw CAN capture; it holds the whole adapter while it runs.
@@ -35,7 +35,7 @@ namespace LotusECMLogger
             InitializeComponent();
             adapter = AdapterAvailability.Track(this, UpdateAdapterMenus);
 
-            // The CCP tab sits beside Snapshots, the other direct ECU-memory tool.
+            // The Live Tuning tab sits beside Snapshots, the other direct ECU-memory tool.
             mainTabControl.TabPages.Insert(mainTabControl.TabPages.IndexOf(snapshotsTab) + 1, ccpTab);
             mainTabControl.TabPages.Add(canMonitorTab);
             ApplyTabIcons();
@@ -134,7 +134,7 @@ namespace LotusECMLogger
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 
-            // Add the CCP tab (connect, identify, read and checksum ECU memory over the shared session)
+            // Add the Live Tuning tab (connect, identify, read and checksum ECU memory over the shared session)
             try
             {
                 ccpControl = new CcpControl(ccpHost) { Dock = DockStyle.Fill };
@@ -143,7 +143,7 @@ namespace LotusECMLogger
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to initialize CCP tab: {ex.Message}", "Startup Error",
+                MessageBox.Show($"Failed to initialize Live Tuning tab: {ex.Message}", "Startup Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
 

@@ -9,7 +9,7 @@ using LotusECMLogger.Services.Tuning.Plotting;
 
 namespace LotusECMLogger.Controls
 {
-    /// <summary>The Tuning page's grid, status line and edits.</summary>
+    /// <summary>The Calibration page's grid, status line and edits.</summary>
     internal sealed partial class CcpTuningPanel
     {
         // ── Editor ───────────────────────────────────────────────────────────────────────────────────────

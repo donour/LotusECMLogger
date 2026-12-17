@@ -2,7 +2,7 @@ using LotusECMLogger.Services.Ccp;
 
 namespace LotusECMLogger.Controls
 {
-    /// <summary>What the CCP tab's sub-panels share: the session, its identity, one operation at a time, and the log.</summary>
+    /// <summary>What the Live Tuning tab's sub-panels share: the session, its identity, one operation at a time, and the log.</summary>
     internal interface ICcpTabContext
     {
         /// <summary>The open session's master while the tab holds a lease, else null.</summary>

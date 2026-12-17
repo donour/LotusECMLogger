@@ -6,7 +6,7 @@ using LotusECMLogger.Services.Tuning;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The Tuning page's recording (step 2 of recording and replay): Record logs every A2L axis input plus a chosen
+    /// The Calibration page's recording (step 2 of recording and replay): Record logs every A2L axis input plus a chosen
     /// preset's channels, the calibration writes and the calibration at start and stop, while the live cursor reads the
     /// recording instead of its own watch.
     /// </summary>

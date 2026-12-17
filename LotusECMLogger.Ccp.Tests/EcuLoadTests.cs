@@ -5,7 +5,7 @@ using LotusECMLogger.Services.Tuning;
 
 namespace LotusECMLogger.Ccp.Tests;
 
-/// <summary>Phase 6g: the ECU's own load statistics, by build, streamed and summarised on the Tuning page.</summary>
+/// <summary>Phase 6g: the ECU's own load statistics, by build, streamed and summarised on the Calibration page.</summary>
 public sealed class EcuLoadTests
 {
     private static readonly EcuLoadMap Gt430 = EcuLoadMap.For("C132E0278")!;

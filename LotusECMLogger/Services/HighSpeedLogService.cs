@@ -18,10 +18,10 @@ namespace LotusECMLogger.Services
     /// <see cref="AemWidebandSource"/> on the same session; its values are merged as extra columns.
     ///
     /// Each session (and each Identify) holds a lease on the shared <see cref="CcpSessionHost"/>, so the logger
-    /// shares the adapter and CCP session with the CCP tab. Stopping stops only the logger's DAQ lists; the host
+    /// shares the adapter and CCP session with the Live Tuning tab. Stopping stops only the logger's DAQ lists; the host
     /// ends the CCP session when its last lease is released.
     ///
-    /// The latest raw value of every logged channel is kept by address (<see cref="IRawValueSource"/>), so the Tuning
+    /// The latest raw value of every logged channel is kept by address (<see cref="IRawValueSource"/>), so the Calibration
     /// page's live cursor can read a running recording instead of streaming the same variables again.
     /// </summary>
     public sealed partial class HighSpeedLogService : IHighSpeedLogService, IRawValueSource

@@ -6,7 +6,7 @@ using LotusECMLogger.Services.Tuning;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The Tuning page's ECU load strip (CCP-client-plan.md, 6g): the firmware's own timing and stack statistics, from
+    /// The Calibration page's ECU load strip (CCP-client-plan.md, 6g): the firmware's own timing and stack statistics, from
     /// its own DAQ lists while connected, from a running recording (which logs the same channels), or from a replay.
     /// Clicking the strip opens the per-slot table and Reset maxima.
     /// </summary>

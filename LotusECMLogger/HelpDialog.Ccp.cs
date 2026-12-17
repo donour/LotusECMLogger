@@ -1,13 +1,13 @@
 namespace LotusECMLogger
 {
-    /// <summary>The CCP tab's help pages: an overview plus one page per sub-tab, and recording and replay.</summary>
+    /// <summary>The Live Tuning tab's help pages: an overview plus one page per sub-tab, and recording and replay.</summary>
     public partial class HelpDialog
     {
         private void ShowCcpOverviewHelp()
         {
-            AddHeading("CCP (Calibration Protocol)");
+            AddHeading("Live Tuning (CCP)");
 
-            AddParagraph("The CCP tab talks to the T6 engine ECU's built-in CCP 2.1 calibration interface - the protocol calibration engineers use. Over one CAN session it can identify the ECU, read and checksum its memory, write calibration RAM, stream internal variables, and edit calibration tables live while the engine runs. It is the only part of the application that can tune tables in real time with the ECU reading them.");
+            AddParagraph("The Live Tuning tab talks to the T6 engine ECU's built-in CCP 2.1 calibration interface - the protocol calibration engineers use. Over one CAN session it can identify the ECU, read and checksum its memory, write calibration RAM, stream internal variables, and edit calibration tables live while the engine runs. It is the only part of the application that can tune tables in real time with the ECU reading them.");
 
             AddSubheading("What CCP Is:");
             AddParagraph("CCP is the CAN Calibration Protocol, an industry standard (published by ASAM; this ECU implements version 2.1) for developing and calibrating an ECU over the CAN bus while it runs. It is what the manufacturer's engineers used with tools such as CANape and INCA to tune the engine on the dyno and the road, and the firmware still contains it. Its successor in newer ECUs is XCP.");
@@ -20,7 +20,7 @@ namespace LotusECMLogger
             AddSubheading("Requirements:");
             AddBulletPoint("A T6 engine ECU from 2011 on. CCP is part of the firmware; it does not need an unlocked ECU. (The 2010 Evora's ECU uses a different CCP setup that is not supported yet.)");
             AddBulletPoint("CCP enabled on the OBD-II bus in the calibration. The CCP enable byte - the calibration value CAL_ccp_enable - selects the CAN bus CCP listens on: 0 is off, 1 is the bus at the OBD-II port, 2 is a second CAN bus that is not at the OBD-II port. It must be 1.");
-            AddBulletPoint("Stock calibrations do not have it at 1. The 2011 Evora NA and S ship with 0, and the Evora 400, GT430 and GT with 2. So a stock car does not answer, and the first step is to flash a calibration with the value set to 1. Set it in your calibration editor: it cannot be turned on over CCP, and the Tuning page refuses to change it.");
+            AddBulletPoint("Stock calibrations do not have it at 1. The 2011 Evora NA and S ship with 0, and the Evora 400, GT430 and GT with 2. So a stock car does not answer, and the first step is to flash a calibration with the value set to 1. Set it in your calibration editor: it cannot be turned on over CCP, and the Calibration page refuses to change it.");
             AddBulletPoint("A J2534 device on the OBD-II port, as for every other tab. The session runs on CAN at 500 kbit/s (request 0x350, response 0x351).");
             AddBulletPoint("For table editing: an A2L table definition for the build in config\\a2l. The application ships them for C132E0278 (Evora GT430) and B132E0091 (2011 Evora NA). Every other feature works on any T6 build.");
 
@@ -31,25 +31,25 @@ namespace LotusECMLogger
             AddParagraph("'Disconnect' releases the tab's hold on the session. If the calibration ID matches no known build, reading still works, but writes on the Memory page need a build chosen from its Build list - only do this if you know the firmware matches, because the build decides where calibration RAM is.");
 
             AddSubheading("One Session, Shared:");
-            AddParagraph("The CCP tab, the High-Speed Log, a tuning recording, Snapshots, Erase Model Info and the Vehicle Information probe all share one CCP session on the J2534 device, so they can run at the same time. The session closes when the last of them lets go. The ECU has 10 DAQ lists (two each at 100, 50, 20 and 10 Hz, one each at 2 and 1 Hz) shared between everything that streams; the Traffic page shows who holds which.");
+            AddParagraph("The Live Tuning tab, the High-Speed Log, a tuning recording, Snapshots, Erase Model Info and the Vehicle Information probe all share one CCP session on the J2534 device, so they can run at the same time. The session closes when the last of them lets go. The ECU has 10 DAQ lists (two each at 100, 50, 20 and 10 Hz, one each at 2 and 1 Hz) shared between everything that streams; the Traffic page shows who holds which.");
 
             AddSubheading("Pages:");
             AddBulletPoint("Memory - read memory to a hex view or a .bin file, checksum or compare it with a file, and write calibration RAM with backups.");
-            AddBulletPoint("Tuning - open a calibration file and edit its tables in a grid and graph, with the edits written to the ECU as you make them, a cursor showing where the ECU is reading, and recording and replay.");
+            AddBulletPoint("Calibration - open a calibration file and edit its tables in a grid and graph, with the edits written to the ECU as you make them, a cursor showing where the ECU is reading, and recording and replay.");
             AddBulletPoint("Variables - browse the firmware's variables and watch any of them live.");
             AddBulletPoint("Traffic - session counters, command latency, DAQ list owners and a decoded command trace.");
             AddBulletPoint("Self-Test - a read-only checklist of the connection, with a report you can save.");
 
-            AddSubheading("While the Tuning Page Is Selected:");
+            AddSubheading("While the Calibration Page Is Selected:");
             AddParagraph("The connection panel shrinks to its button row and the log to a one-line strip, giving the table editor most of the window. Click '▸ Log' to open the full log.");
 
             AddSubheading("Important:");
-            AddBulletPoint("Everything written over CCP goes to calibration RAM: the ECU uses it on its next table lookup, and it is lost at power-off. Nothing here changes the flashed calibration. To keep a change, save the calibration on the Tuning page ('Save As…'), build a CRP from it with Tools > Create CRP File…, and flash that with Tools > T6E Calibration Flasher.");
+            AddBulletPoint("Everything written over CCP goes to calibration RAM: the ECU uses it on its next table lookup, and it is lost at power-off. Nothing here changes the flashed calibration. To keep a change, save the calibration on the Calibration page ('Save As…'), build a CRP from it with Tools > Create CRP File…, and flash that with Tools > T6E Calibration Flasher.");
         }
 
         private void ShowCcpMemoryHelp()
         {
-            AddHeading("CCP - Memory");
+            AddHeading("Live Tuning - Memory");
 
             AddParagraph("The Memory page reads, checks and writes ECU memory over the CCP session.");
 
@@ -74,9 +74,9 @@ namespace LotusECMLogger
 
         private void ShowCcpTuningHelp()
         {
-            AddHeading("CCP - Tuning");
+            AddHeading("Live Tuning - Calibration");
 
-            AddParagraph("The Tuning page is a table editor for the ECU's calibration, modelled on RaiderLite. Open a calibration file and its tables appear in a tree; edit them in a grid beside a graph. Start live sync and every change you make is written to the ECU as you make it, so you can tune with the engine running. A cursor shows where the ECU is reading the table you are looking at.");
+            AddParagraph("The Calibration page is a table editor for the ECU's calibration, modelled on RaiderLite. Open a calibration file and its tables appear in a tree; edit them in a grid beside a graph. Start live sync and every change you make is written to the ECU as you make it, so you can tune with the engine running. A cursor shows where the ECU is reading the table you are looking at.");
 
             AddSubheading("Opening a Calibration:");
             AddBulletPoint("Click 'Open Calibration…' and pick a raw calibration image (.bin), a CRP calibration chunk, a 64 KB Snapshots calibration download, or a .CRP file. The build is recognised from the calibration ID.");
@@ -106,7 +106,7 @@ namespace LotusECMLogger
             AddParagraph("'Graph' (Ctrl+G) shows the table beside the grid: lines, or a 3D surface you can turn by dragging. 'Transpose' draws lines per column instead of per row and 'Reset View' returns the surface to its default angle. Clicking a point selects its cell; right-click copies the graph as an image.");
 
             AddSubheading("Live Sync:");
-            AddParagraph("1. Connect on the CCP tab and open the calibration that matches the ECU's build.");
+            AddParagraph("1. Connect on the Live Tuning tab and open the calibration that matches the ECU's build.");
             AddParagraph("2. Choose 'Hold edits' now if you want edits staged until you press 'Apply'; otherwise every edit, undo and redo is written as soon as you make it.");
             AddParagraph("3. Click 'Start Live Sync' and confirm. The ECU's calibration is read and backed up to Documents\\LotusECMLogger\\ccp-backups, then compared with the file.");
             AddParagraph("4. If they differ, choose 'Send File to ECU' (engine off - a whole file is not written atomically) or 'Take ECU Values' (copy the ECU's values into the editor as one undoable step).");
@@ -142,7 +142,7 @@ namespace LotusECMLogger
 
         private void ShowCcpRecordingHelp()
         {
-            AddHeading("CCP - Recording and Replay");
+            AddHeading("Live Tuning - Recording and Replay");
 
             AddParagraph("Record a tuning session while you drive or run the engine, then replay it to see where the ECU was reading each table and how long it spent at each cell. The recording also keeps every calibration write, so the replay shows the tables exactly as they were at each moment.");
 
@@ -158,7 +158,7 @@ namespace LotusECMLogger
             AddParagraph("Recordings are saved in Documents\\LotusECMLogger\\recordings, named after the build and time. Each is four files:");
             AddBulletPoint("<name>.csv - the log, in the same format as the High-Speed Log, so it opens in any spreadsheet or log viewer.");
             AddBulletPoint("<name>.edits.csv - one line per write to calibration RAM: when, where, the bytes before and after, and the tables and cells it touched.");
-            AddBulletPoint("<name>.cal-start.bin and <name>.cal-end.bin - the ECU's calibration when recording started and stopped. Either opens on the Tuning page like any calibration file.");
+            AddBulletPoint("<name>.cal-start.bin and <name>.cal-end.bin - the ECU's calibration when recording started and stopped. Either opens on the Calibration page like any calibration file.");
 
             AddSubheading("Replaying:");
             AddParagraph("1. Click 'Open Recording…' and pick a recording's .csv. (Stop live sync and recording first.)");
@@ -175,12 +175,12 @@ namespace LotusECMLogger
             AddBulletPoint("Use it to see which cells matter for your driving, and which ones you would be changing blind.");
 
             AddSubheading("Older High-Speed Logs:");
-            AddParagraph("Any High-Speed Log can be opened for replay. Logs made before this version do not say exactly how each channel was scaled, so replay takes the scaling from the A2L; channels it cannot match are left out. A log without a saved calibration uses the calibration open on the Tuning page, if it is the same build. Only tables whose inputs were logged can show a cursor or cells read.");
+            AddParagraph("Any High-Speed Log can be opened for replay. Logs made before this version do not say exactly how each channel was scaled, so replay takes the scaling from the A2L; channels it cannot match are left out. A log without a saved calibration uses the calibration open on the Calibration page, if it is the same build. Only tables whose inputs were logged can show a cursor or cells read.");
         }
 
         private void ShowCcpVariablesHelp()
         {
-            AddHeading("CCP - Variables");
+            AddHeading("Live Tuning - Variables");
 
             AddParagraph("The Variables page lists the firmware's internal variables - from the build's symbol database, joined with the variable table the ECU reports - and watches any of them live.");
 
@@ -197,7 +197,7 @@ namespace LotusECMLogger
 
         private void ShowCcpTrafficHelp()
         {
-            AddHeading("CCP - Traffic");
+            AddHeading("Live Tuning - Traffic");
 
             AddParagraph("The Traffic page shows what the CCP session is doing, for diagnosing a slow or unreliable connection.");
             AddBulletPoint("Counters: commands, replies, error replies, timeouts, stray and malformed frames, DAQ frames and unrouted DAQ frames for the session.");
@@ -208,7 +208,7 @@ namespace LotusECMLogger
 
         private void ShowCcpSelfTestHelp()
         {
-            AddHeading("CCP - Self-Test");
+            AddHeading("Live Tuning - Self-Test");
 
             AddParagraph("The Self-Test runs a read-only checklist against the connected ECU and reports each result, so you can confirm a car works with the CCP features or share the report when it does not. Nothing is written to the ECU. On a car it takes about a minute, mostly reading calibration RAM.");
 

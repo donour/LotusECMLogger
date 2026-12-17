@@ -4,7 +4,7 @@ using LotusECMLogger.Services.Ccp;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The CCP tab's Self-Test page: runs <see cref="CcpSelfTest"/> on the connected session, shows each check as it
+    /// The Live Tuning tab's Self-Test page: runs <see cref="CcpSelfTest"/> on the connected session, shows each check as it
     /// finishes, and saves the report as text for sharing.
     /// </summary>
     internal sealed class CcpSelfTestPanel : UserControl

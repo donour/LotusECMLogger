@@ -10,7 +10,7 @@ using LotusECMLogger.Services.Tuning.Plotting;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The CCP tab's Tuning page: open a calibration file, browse its A2L items as a tree of subsystems, and edit them
+    /// The Live Tuning tab's Calibration page: open a calibration file, browse its A2L items as a tree of subsystems, and edit them
     /// in a <see cref="CalibrationGrid"/> beside a Direct2D graph (lines or a 3D surface), in the manner of RaiderLite.
     /// Values change by typing (which starts value entry), fine and coarse steps, multiply, interpolate (both ways,
     /// vertical, horizontal), smooth, revert to the file, and spreadsheet copy and paste; each is one undo step.

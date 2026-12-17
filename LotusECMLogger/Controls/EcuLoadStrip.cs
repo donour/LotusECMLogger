@@ -4,7 +4,7 @@ namespace LotusECMLogger.Controls
 {
     /// <summary>
     /// One line of ECU load figures (<see cref="EcuLoadText"/>), each segment coloured by its level, or a grey message
-    /// while there are none. Clicking it raises <see cref="Control.Click"/> (the Tuning page opens the details).
+    /// while there are none. Clicking it raises <see cref="Control.Click"/> (the Calibration page opens the details).
     /// </summary>
     internal sealed class EcuLoadStrip : Control
     {

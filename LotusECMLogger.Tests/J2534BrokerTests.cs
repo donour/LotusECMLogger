@@ -172,25 +172,34 @@ namespace LotusECMLogger.Tests
         {
             // While a slow reply is awaited the ISO 15765 reader blocks in the DLL slice after slice; a CAN send
             // (a CCP command) must get the lock after at most one slice instead of losing it to every new slice.
+            // Counted in slices, not milliseconds: a busy CI runner can stall any one send for 100 ms.
             var (broker, adapter) = Create(new BrokerOptions { IsoReplySliceMs = 10 });
             adapter.Reply(ECUDefinition.ECM, StoredDtcs, (400, [0x43, 0x00]));
             using var lease = broker.Acquire(LeaseKind.Shared, "test");
             using var iso = lease.OpenDiagnostic(ECUDefinition.ECM);
             using var can = lease.OpenCan(null);
+            var isoChannel = adapter.OpenChannels(BrokerProtocol.Iso15765).Single();
+            int SlicesStarted() => isoChannel.Reads.Count(read => read.TimeoutMs > 0);
+
+            // Taken inside the DLL lock, so slices that start after the send got through are not counted.
+            int slicesWhenSent = 0;
+            adapter.CanFrameSent = (_, _) => slicesWhenSent = SlicesStarted();
+            can.Send(0x350, [0x00]); // compiles the send path before anything is counted
 
             var waiting = Task.Run(() => iso.Exchange(StoredDtcs));
-            Thread.Sleep(30);
-            var times = new List<double>();
+            Assert.True(SpinWait.SpinUntil(() => SlicesStarted() > 0, 5000), "the reader never blocked for the reply");
+            var overtaken = new List<int>();
             for (int i = 0; i < 20; i++)
             {
-                var clock = System.Diagnostics.Stopwatch.StartNew();
+                int before = SlicesStarted();
                 can.Send(0x350, [0x01]);
-                times.Add(clock.Elapsed.TotalMilliseconds);
+                overtaken.Add(slicesWhenSent - before);
                 Thread.Sleep(2);
             }
 
             Assert.True((await waiting).IsPositive);
-            Assert.True(times.Max() < 30, $"slowest CAN send {times.Max():0.0} ms");
+            // One may start: the reader can decide to block just before the send announces itself.
+            Assert.True(overtaken.Max() <= 1, $"slices that overtook each send: {string.Join(", ", overtaken)}");
         }
 
         [Fact]

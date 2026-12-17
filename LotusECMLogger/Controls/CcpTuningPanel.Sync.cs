@@ -9,7 +9,7 @@ using LotusECMLogger.Services.Tuning.Plotting;
 
 namespace LotusECMLogger.Controls
 {
-    /// <summary>The Tuning page's live sync: start, stop, send the file, take the ECU's values.</summary>
+    /// <summary>The Calibration page's live sync: start, stop, send the file, take the ECU's values.</summary>
     internal sealed partial class CcpTuningPanel
     {
         // ── Live sync ────────────────────────────────────────────────────────────────────────────────────

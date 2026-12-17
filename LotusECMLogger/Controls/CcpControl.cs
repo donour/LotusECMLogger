@@ -8,7 +8,7 @@ using LotusECMLogger.Services.Ccp;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The CCP tab: connects to the ECU's CCP slave through the application's shared session, shows what it
+    /// The Live Tuning tab: connects to the ECU's CCP slave through the application's shared session, shows what it
     /// reports (slave ID, version, resources, identified build and calibration range), reads memory to a hex
     /// view or a .bin file, and checksums a region on the ECU, optionally against a file. Calibration writes go
     /// through <see cref="CcpCalibrationWriter"/>'s guards and an explicit confirmation.
@@ -42,7 +42,7 @@ namespace LotusECMLogger.Controls
         private readonly CcpTrafficPanel trafficPanel;
         private readonly CcpSelfTestPanel selfTestPanel;
         private readonly CcpTuningPanel tuningPanel;
-        // Compact layout for the Tuning page: the log becomes a one-line strip that opens the full log.
+        // Compact layout for the Calibration page: the log becomes a one-line strip that opens the full log.
         private readonly Panel logStrip = new() { Dock = DockStyle.Bottom, Height = 24, Visible = false };
         private readonly Button logToggle = new() { Dock = DockStyle.Left, AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly Label lastLogLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = SystemColors.GrayText };
@@ -80,7 +80,7 @@ namespace LotusECMLogger.Controls
             selfTestPage.Controls.Add(selfTestPanel);
             // Live tuning sits next to Memory, where the raw calibration writes are.
             tuningPanel = new CcpTuningPanel(this) { Dock = DockStyle.Fill };
-            var tuningPage = new TabPage("Tuning") { Name = "tuningPage", UseVisualStyleBackColor = true };
+            var tuningPage = new TabPage("Calibration") { Name = "tuningPage", UseVisualStyleBackColor = true };
             tuningPage.Controls.Add(tuningPanel);
             subTabs.TabPages.Insert(1, tuningPage);
             // The info list keeps its height, so the header can shrink and grow without anchoring drift.
@@ -110,7 +110,7 @@ namespace LotusECMLogger.Controls
             UpdateUIState();
         }
 
-        /// <summary>The Tuning page, for UI tests.</summary>
+        /// <summary>The Calibration page, for UI tests.</summary>
         internal CcpTuningPanel TuningPanel => tuningPanel;
 
         string ICcpTabContext.BackupDirectory => BackupDirectory;
@@ -657,7 +657,7 @@ namespace LotusECMLogger.Controls
         }
 
         /// <summary>
-        /// The Tuning page gets the room: the header shrinks to its button row and the log to a one-line strip
+        /// The Calibration page gets the room: the header shrinks to its button row and the log to a one-line strip
         /// (which opens the full log). Every other page has the full header and log.
         /// </summary>
         private void ApplyPageLayout()

@@ -152,7 +152,7 @@ namespace LotusECMLogger.Services.Tuning
         private static int? Delta(int? now, int? start) => now is { } n && start is { } s ? (n - s) & 0xFF : null;
     }
 
-    /// <summary>The Tuning page's one-line summary, as text segments each with its level.</summary>
+    /// <summary>The Calibration page's one-line summary, as text segments each with its level.</summary>
     public static class EcuLoadText
     {
         public static IReadOnlyList<(string Text, EcuLoadLevel Level)> Segments(EcuLoadSample sample, (int? CcpTxStalls, int? SyncLosses) counters)
@@ -181,7 +181,7 @@ namespace LotusECMLogger.Services.Tuning
 
     /// <summary>
     /// Streams an <see cref="EcuLoadMap"/>'s channels over its own DAQ lists on the shared session (DAQ owner
-    /// <see cref="OwnerName"/>). A running recording logs the same channels, so the Tuning page reads that instead.
+    /// <see cref="OwnerName"/>). A running recording logs the same channels, so the Calibration page reads that instead.
     /// </summary>
     public sealed class EcuLoadMonitor : IRawValueSource, IAsyncDisposable
     {

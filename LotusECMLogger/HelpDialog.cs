@@ -96,10 +96,10 @@ namespace LotusECMLogger
             abs.Nodes.Add("abstelemetry", "ABS Wheel Speed Telemetry");
             abs.Nodes.Add("absactuation", "ABS Pump & Valve Routines");
 
-            // CCP is one tab with several sub-pages, so it gets an overview plus a page each, like ABS/ESP.
-            var ccp = features.Nodes.Add("ccp", "CCP (Calibration Protocol)");
+            // Live Tuning is one tab with several sub-pages, so it gets an overview plus a page each, like ABS/ESP.
+            var ccp = features.Nodes.Add("ccp", "Live Tuning (CCP)");
             ccp.Nodes.Add("ccpmemory", "Memory & Calibration Writes");
-            ccp.Nodes.Add("ccptuning", "Tuning & Live Sync");
+            ccp.Nodes.Add("ccptuning", "Calibration & Live Sync");
             ccp.Nodes.Add("ccprecording", "Recording & Replay");
             ccp.Nodes.Add("ccpvariables", "Variables");
             ccp.Nodes.Add("ccptraffic", "Traffic");
@@ -280,7 +280,7 @@ namespace LotusECMLogger
             AddBulletPoint("Emissions Check: Read every readiness monitor's support and status, the MIL, trouble codes, and the calibration ID and CVN, and judge them against California Smog Check or federal I/M rules before an inspection.");
             AddBulletPoint("Learned Data Reset: Clear adaptive learning values from the ECU.");
             AddBulletPoint("ABS/ESP Diagnostics: Read fault codes, identification, and live internal state from the Bosch ESP8 ABS module; log all four wheel speeds at 100 Hz; and run the pump/valve routines used for brake bleeding.");
-            AddBulletPoint("CCP: Connect to the T6 ECU's calibration interface to read, check and write its memory, watch internal variables, and edit calibration tables live with the engine running - with a cursor showing where the ECU is reading each table, and recordings you can replay to see which cells were used.");
+            AddBulletPoint("Live Tuning: Connect to the T6 ECU's calibration interface to read, check and write its memory, watch internal variables, and edit calibration tables live with the engine running - with a cursor showing where the ECU is reading each table, and recordings you can replay to see which cells were used.");
             AddBulletPoint("Snapshots: Download the T6 ECU's learned data, calibration and program flash to files over CCP, each checked against the ECU's own checksum.");
             AddBulletPoint("T6E Calibration Flasher: Flash calibration files to the ECU (Tools menu).");
             AddBulletPoint("Erase Model Info: Clear stored model info after a firmware migration so the new firmware activates (Tools menu).");
@@ -317,11 +317,11 @@ namespace LotusECMLogger
             AddBulletPoint("Diagnostic Trouble Codes - Read and clear engine and transmission fault codes, with a Mode 0x13 sub-tab that reads every code the engine ECU holds (including TPMS on Series 1 Evoras) in one request");
             AddBulletPoint("Emissions - An OBD-II smog check / I/M pre-check: readiness monitors, MIL, trouble codes, and a pass/fail verdict for the inspection program you choose");
             AddBulletPoint("Snapshots - Download the ECU's flash (learned data, calibration, program) to files over CCP");
-            AddBulletPoint("CCP - The T6 ECU's calibration interface: memory, variables, a table editor with live sync to the ECU, and recording and replay of tuning sessions");
+            AddBulletPoint("Live Tuning - The T6 ECU's calibration interface: memory, variables, a table editor with live sync to the ECU, and recording and replay of tuning sessions");
             AddBulletPoint("ABS - Diagnostics for the ABS/ESP module, which is a separate computer from the engine ECU with its own fault memory (Evora; see the ABS/ESP Diagnostics topic)");
 
             AddSubheading("Output Files:");
-            AddParagraph("All loggers write their output beneath a single folder: Documents\\LotusECMLogger. OBD-II logs are named LiveData_<timestamp>.csv, high-speed logs HighSpeed_<timestamp>.csv and ABS telemetry logs ABS_Telemetry_<timestamp>.csv. Snapshots default to the same folder. The CCP tab saves a backup before every write in the ccp-backups subfolder, and tuning recordings in the recordings subfolder. The folder is created automatically the first time a log is written.");
+            AddParagraph("All loggers write their output beneath a single folder: Documents\\LotusECMLogger. OBD-II logs are named LiveData_<timestamp>.csv, high-speed logs HighSpeed_<timestamp>.csv and ABS telemetry logs ABS_Telemetry_<timestamp>.csv. Snapshots default to the same folder. The Live Tuning tab saves a backup before every write in the ccp-backups subfolder, and tuning recordings in the recordings subfolder. The folder is created automatically the first time a log is written.");
             AddParagraph("Every log shares one CSV layout: a few '#' lines describing the session, then a header row of Timestamp, RelativeTime_ms, and one column per logged value. Timestamps are ISO 8601 to the microsecond and carry the UTC offset, so a log that spans a daylight-saving change stays unambiguous. Numbers always use a decimal point regardless of your Windows regional settings, and an empty cell means no value was available for that row. Columns holding raw ECU memory are written as hex (0x1F) rather than decimal.");
 
             AddParagraph("");
@@ -403,7 +403,7 @@ namespace LotusECMLogger
             AddSubheading("Requirements (what is needed to enable it):");
             AddBulletPoint("J2534 device and OBD-II connection: The same hardware used elsewhere in the app. High-speed logging communicates over raw CAN at 500 kbit/s.");
             AddBulletPoint("A T6 engine ECU from 2011 on: the logger is the firmware's CCP calibration interface, which every such firmware contains. It does not need an unlocked ECU.");
-            AddBulletPoint("The logger enabled in the calibration, on the OBD-II bus: the calibration value CAL_ccp_enable must be 1. Stock calibrations do not have it there - the 2011 Evora NA and S ship with 0 (off), and the Evora 400, GT430 and GT with 2 (a second CAN bus that is not at the OBD-II port) - so a stock car does not answer until a calibration with the value set to 1 has been flashed. Set it in your calibration editor; it cannot be changed over CCP, and the CCP Tuning page refuses to edit it.");
+            AddBulletPoint("The logger enabled in the calibration, on the OBD-II bus: the calibration value CAL_ccp_enable must be 1. Stock calibrations do not have it there - the 2011 Evora NA and S ship with 0 (off), and the Evora 400, GT430 and GT with 2 (a second CAN bus that is not at the OBD-II port) - so a stock car does not answer until a calibration with the value set to 1 has been flashed. Set it in your calibration editor; it cannot be changed over CCP, and the Live Tuning tab's Calibration page refuses to edit it.");
             AddBulletPoint("A symbol database for your firmware version: The app ships databases for the supported firmware versions (for example C132E0278 and B132E0091) and uses them to resolve each channel's address, size, scaling, and unit. Presets and the 'Add Channels...' browser are populated from this database.");
 
             AddSubheading("Test Connection:");
@@ -438,14 +438,14 @@ namespace LotusECMLogger
 
             AddSubheading("Output Files:");
             AddParagraph("Data is saved to CSV with columns: Timestamp (ISO 8601 wall-clock, microsecond resolution), RelativeTime_ms (derived from the adapter's hardware timestamp for accurate inter-frame timing), Label, then one column per logged channel. A frame carries only its own group's channels, so the other columns repeat their most recent value. Files are written to Documents\\LotusECMLogger by default (e.g., HighSpeed_20250210_143022.csv).");
-            AddParagraph("The '#' lines at the top describe each channel exactly - for example '# channel: coolant_temp @0x40001836 size=1 signed=0 scale=0.625 offset=-40 rate=20Hz unit=°C' - so the logged values can be turned back into the ECU's raw values. That is what lets the CCP Tuning page replay a high-speed log on its tables (see CCP > Recording & Replay).");
+            AddParagraph("The '#' lines at the top describe each channel exactly - for example '# channel: coolant_temp @0x40001836 size=1 signed=0 scale=0.625 offset=-40 rate=20Hz unit=°C' - so the logged values can be turned back into the ECU's raw values. That is what lets the Live Tuning tab's Calibration page replay a high-speed log on its tables (see Live Tuning (CCP) > Recording & Replay).");
 
             AddSubheading("How It Differs from OBD-II Logging:");
             AddParagraph("OBD-II Logging uses OBD-II request/response (Mode 01/22) and works on any compatible ECU, stock calibration included, but is limited by polling. High-Speed Logging streams internal channels at a fixed, hardware-timestamped rate and is far faster, but requires a T6 ECU whose calibration enables the logger on the OBD-II bus.");
 
             AddSubheading("Notes and Caution:");
             AddBulletPoint("While logging, the PC is an active node on the vehicle CAN bus and sends configuration commands to the ECU. Use 'Test Connection' first to confirm a healthy link.");
-            AddBulletPoint("The High-Speed Log runs on the CCP session, which it shares with the CCP tab and a tuning recording, so they can run at the same time if the ECU has DAQ lists for all of them. Snapshots and Erase Model Info use the same session too.");
+            AddBulletPoint("The High-Speed Log runs on the CCP session, which it shares with the Live Tuning tab and a tuning recording, so they can run at the same time if the ECU has DAQ lists for all of them. Snapshots and Erase Model Info use the same session too.");
         }
 
         private void ShowEcuCodingHelp()
@@ -475,7 +475,7 @@ namespace LotusECMLogger
         {
             AddHeading("Extended Vehicle Information");
 
-            AddParagraph("The Vehicle Information tab retrieves static vehicle data such as VIN, ECU name, calibration ID, and calibration verification numbers. This information is queried using OBD-II Mode 09 and provides essential identification data about your vehicle's ECU and configuration, and Mode 22 adds the per-cylinder octane scalers. After a load, the tab also probes the ECU over CCP and shows an 'HS LOGGER' indicator: AVAILABLE when the ECU answers, which is what the High-Speed Log, Snapshots and the CCP tab need; UNAVAILABLE when it does not (see the High-Speed Logging topic for what enables it); UNKNOWN when it could not be checked.");
+            AddParagraph("The Vehicle Information tab retrieves static vehicle data such as VIN, ECU name, calibration ID, and calibration verification numbers. This information is queried using OBD-II Mode 09 and provides essential identification data about your vehicle's ECU and configuration, and Mode 22 adds the per-cylinder octane scalers. After a load, the tab also probes the ECU over CCP and shows an 'HS LOGGER' indicator: AVAILABLE when the ECU answers, which is what the High-Speed Log, Snapshots and the Live Tuning tab need; UNAVAILABLE when it does not (see the High-Speed Logging topic for what enables it); UNKNOWN when it could not be checked.");
 
             AddSubheading("How to Use:");
             AddParagraph("1. Load Data: Click 'Load Vehicle Data' to query all available information from your ECU.");
@@ -512,7 +512,7 @@ namespace LotusECMLogger
             AddParagraph("The 'Dyno Mode' button on the Vehicle Information tab enables the ECU's diagnostic override, commonly known as dyno mode. While active, the ECU inhibits fault reactions triggered by external systems such as ABS - useful on a chassis dyno, where the driven and undriven wheels turning at different speeds would otherwise raise faults and trigger torque intervention.");
 
             AddSubheading("How to Use:");
-            AddParagraph("1. Stop OBD-II logging if it is running (the button is unavailable while it is), and disconnect the CCP tab: the reset needs the ECM to itself.");
+            AddParagraph("1. Stop OBD-II logging if it is running (the button is unavailable while it is), and disconnect the Live Tuning tab: the reset needs the ECM to itself.");
             AddParagraph("2. Click 'Dyno Mode' on the Vehicle Information tab.");
             AddParagraph("3. Confirm the warning dialog. The application sends the enable request and reports success or failure.");
 
@@ -931,8 +931,8 @@ namespace LotusECMLogger
 
             AddSubheading("Requirements:");
             AddBulletPoint("A T6 engine ECU from 2011 on. No unlocked ECU is needed.");
-            AddBulletPoint("CCP enabled on the OBD-II bus in the calibration: CAL_ccp_enable must be 1. Stock calibrations ship with 0 (off) or 2 (a CAN bus that is not at the OBD-II port), so a stock car does not answer and cannot be downloaded this way until a calibration with the value set to 1 has been flashed. See CCP (Calibration Protocol) > Requirements.");
-            AddBulletPoint("Ignition on, and the OBD-II logger stopped. The download shares the CCP session with the CCP and High-Speed Log tabs, so they can stay connected.");
+            AddBulletPoint("CCP enabled on the OBD-II bus in the calibration: CAL_ccp_enable must be 1. Stock calibrations ship with 0 (off) or 2 (a CAN bus that is not at the OBD-II port), so a stock car does not answer and cannot be downloaded this way until a calibration with the value set to 1 has been flashed. See Live Tuning (CCP) > Requirements.");
+            AddBulletPoint("Ignition on, and the OBD-II logger stopped. The download shares the CCP session with the Live Tuning and High-Speed Log tabs, so they can stay connected.");
 
             AddSubheading("How to Use:");
             AddParagraph("1. Click 'Download' under the region you want. The tab connects, identifies the ECU, and offers a file name with its build and the time.");
@@ -941,11 +941,11 @@ namespace LotusECMLogger
 
             AddSubheading("Regions:");
             AddBulletPoint("Learned Data (48 KB, about 17 seconds): the persisted adaptive fuel, idle and knock trims.");
-            AddBulletPoint("Calibration (64 KB, about 23 seconds): the calibration as flashed - fuel and ignition maps, limiters and so on. The CCP Tuning page opens these downloads directly.");
+            AddBulletPoint("Calibration (64 KB, about 23 seconds): the calibration as flashed - fuel and ignition maps, limiters and so on. The Live Tuning tab's Calibration page opens these downloads directly.");
             AddBulletPoint("Program (768 KB, about 4½ minutes): the compiled firmware.");
 
             AddSubheading("Notes:");
-            AddBulletPoint("Snapshots reads flash, which the ECU uses as it was last flashed. Live edits made over CCP change calibration RAM, not flash, so they do not appear in a Calibration download; save them from the CCP Tuning page instead.");
+            AddBulletPoint("Snapshots reads flash, which the ECU uses as it was last flashed. Live edits made over CCP change calibration RAM, not flash, so they do not appear in a Calibration download; save them from the Live Tuning tab's Calibration page instead.");
             AddBulletPoint("Cancelling leaves the CCP session needing to reconnect, which the next CCP operation does by itself.");
             AddBulletPoint("Older ECU generations (T4e, K4, T4) are not supported: they have no CCP.");
         }
@@ -1002,7 +1002,7 @@ namespace LotusECMLogger
 
             AddSubheading("Requirements:");
             AddBulletPoint("Unlocked ECU: the firmware only acts on coding commands when the ECU is unlocked - when its calibration's unlock field is set - however the command is sent. Where the build's symbol database says where to look, the tool reads the unlock state first and refuses on a locked ECU.");
-            AddBulletPoint("CCP: the command is sent over the CCP session, so the ignition must be on and the calibration must enable CCP on the OBD-II bus (CAL_ccp_enable = 1; stock calibrations do not - see the CCP topic).");
+            AddBulletPoint("CCP: the command is sent over the CCP session, so the ignition must be on and the calibration must enable CCP on the OBD-II bus (CAL_ccp_enable = 1; stock calibrations do not - see the Live Tuning topic).");
             AddBulletPoint("Correct firmware version selected: The dialog needs to know which firmware is installed so it can target the right command register address. When the application recognises the connected ECU's build, it refuses a selection that does not match. For a build it does not recognise it cannot check, and a wrong selection writes to the wrong address.");
             AddBulletPoint("OBD-II logging stopped: Erase Model Info is unavailable while logging or another whole-adapter tool runs. The menu item stays greyed out until it stops.");
 
@@ -1034,7 +1034,7 @@ namespace LotusECMLogger
             AddParagraph("Tools > Unpack CRP File… opens a .CRP, decrypts it, and shows what it contains.");
             AddParagraph("1. Click 'Open CRP…' and select the file. The dialog lists each chunk's details as text.");
             AddParagraph("2. Click 'Extract .bin…' to save the decrypted calibration and firmware as .bin files.");
-            AddParagraph("Use it to see what a CRP will flash before you flash it, or to get the calibration out of a CRP you were given. The CCP Tuning page can also open a .CRP directly.");
+            AddParagraph("Use it to see what a CRP will flash before you flash it, or to get the calibration out of a CRP you were given. The Live Tuning tab's Calibration page can also open a .CRP directly.");
 
             AddSubheading("Create CRP File:");
             AddParagraph("Tools > Create CRP File… builds a .CRP from a calibration file, a firmware file, or both.");
@@ -1043,7 +1043,7 @@ namespace LotusECMLogger
             AddParagraph("3. Click 'Create CRP…' and choose where to save. With both files, the calibration is written first and the firmware second.");
 
             AddSubheading("Keeping a Live Tune:");
-            AddParagraph("Edits made on the CCP Tuning page live in the ECU's RAM and are lost at power-off. To keep them: 'Save As…' on the Tuning page, build a CRP from the saved calibration here, then flash it with Tools > T6E Calibration Flasher. A full calibration download from the Snapshots tab converts the same way.");
+            AddParagraph("Edits made on the Live Tuning tab's Calibration page live in the ECU's RAM and are lost at power-off. To keep them: 'Save As…' on the Calibration page, build a CRP from the saved calibration here, then flash it with Tools > T6E Calibration Flasher. A full calibration download from the Snapshots tab converts the same way.");
 
             AddSubheading("Notes:");
             AddBulletPoint("Trailing 0xFF padding is stripped from each input before it is packed.");
@@ -1235,12 +1235,12 @@ namespace LotusECMLogger
             AddSubheading("CCP Issues:");
 
             AddParagraph("Problem: 'No CCP reply to Connect', 'No response' on the High-Speed Log or Snapshots tab, or 'HS LOGGER: UNAVAILABLE'");
-            AddBulletPoint("These all mean the ECU did not answer over CCP, which the CCP tab, High-Speed Log, Snapshots and Erase Model Info all use");
+            AddBulletPoint("These all mean the ECU did not answer over CCP, which the Live Tuning tab, High-Speed Log, Snapshots and Erase Model Info all use");
             AddBulletPoint("Most often the calibration does not enable CCP on the OBD-II bus. CAL_ccp_enable must be 1; stock calibrations ship with 0 (off: 2011 Evora NA and S) or 2 (another CAN bus: Evora 400, GT430 and GT). Flash a calibration with it set to 1 - it cannot be turned on over CCP");
             AddBulletPoint("Otherwise, switch the ignition on and check the OBD-II and USB connections");
             AddBulletPoint("Only T6 ECUs from 2011 on are supported; the 2010 Evora's ECU is not yet");
 
-            AddParagraph("Problem: 'Sync stopped' on the Tuning page");
+            AddParagraph("Problem: 'Sync stopped' on the Calibration page");
             AddBulletPoint("The ECU's calibration changed outside the session (another tool wrote to it, or a restart reloaded the flashed calibration), or a write failed. Click 'Refresh from ECU' to read it again, then send the file or take the ECU's values");
 
             AddParagraph("Problem: 'No live cursor' on a table");

@@ -8,7 +8,7 @@ using LotusECMLogger.Services.Tuning.Plotting;
 
 namespace LotusECMLogger.Controls
 {
-    /// <summary>The Tuning page's operating point (Phase 6e): where the ECU is, or was, reading the shown table.</summary>
+    /// <summary>The Calibration page's operating point (Phase 6e): where the ECU is, or was, reading the shown table.</summary>
     internal sealed partial class CcpTuningPanel
     {
         // ── Operating point ──────────────────────────────────────────────────────────────────────────────

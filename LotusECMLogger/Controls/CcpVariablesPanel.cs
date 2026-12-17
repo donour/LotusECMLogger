@@ -5,7 +5,7 @@ using LotusECMLogger.Services.Ccp;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The CCP tab's Variables page: browse the build's variables (symbol catalog joined with the ECU's variable
+    /// The Live Tuning tab's Variables page: browse the build's variables (symbol catalog joined with the ECU's variable
     /// table), pick some to watch live over DAQ, or read them once (including objects larger than four bytes).
     /// </summary>
     internal sealed class CcpVariablesPanel : UserControl

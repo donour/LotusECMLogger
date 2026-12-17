@@ -5,7 +5,7 @@ using LotusECMLogger.Services.Ccp;
 namespace LotusECMLogger.Controls
 {
     /// <summary>
-    /// The CCP tab's Traffic page: session counters and command latency, which DAQ list belongs to whom, and a
+    /// The Live Tuning tab's Traffic page: session counters and command latency, which DAQ list belongs to whom, and a
     /// decoded trace of recent commands and replies. Refreshes twice a second while visible.
     /// </summary>
     internal sealed class CcpTrafficPanel : UserControl

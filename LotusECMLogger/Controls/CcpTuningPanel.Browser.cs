@@ -9,7 +9,7 @@ using LotusECMLogger.Services.Tuning.Plotting;
 
 namespace LotusECMLogger.Controls
 {
-    /// <summary>The Tuning page's calibration tree.</summary>
+    /// <summary>The Calibration page's calibration tree.</summary>
     internal sealed partial class CcpTuningPanel
     {
         // ── Browser ──────────────────────────────────────────────────────────────────────────────────────
