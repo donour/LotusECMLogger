@@ -113,7 +113,7 @@ namespace LotusECMLogger.Controls
             finally
             {
                 resetButton.Enabled = !adapter.Blocked;
-                resetButton.Text = "Perform Reset";
+                resetButton.Text = "Adaptations Reset";
             }
         }
 
