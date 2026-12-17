@@ -5,40 +5,67 @@
 **LotusECMLogger** is a free, open-source diagnostic and logging tool specifically designed for Lotus sports cars. It provides real-time monitoring, logging, and diagnostic capabilities through OBD-II communication.
 
 ### Key Capabilities
-- Real-time monitoring of engine and vehicle parameters via OBD-II
-- Support for both standard OBD-II Mode 01 and Lotus-specific Mode 22 manufacturer extensions
+- Real-time monitoring and CSV logging of engine and vehicle parameters via OBD-II (Mode 01 and Lotus Mode 22)
+- High-speed logging of internal ECU channels, memory access and live calibration tuning over CCP (T6, 2011+)
 - ECU coding configuration reading and modification
-- Vehicle information retrieval (VIN, ECU details via OBD Mode 09)
-- Learned data reset capabilities (OBD Mode 0x11)
-- CSV export of logged data for analysis
-- ECU firmware flashing utilities (experimental)
+- Vehicle information retrieval (VIN, ECU details via OBD Mode 09), VIN write, dyno mode and learned data reset (OBD Mode 0x11)
+- Trouble codes, freeze frames and an emissions pre-check
+- ABS/ESP diagnostics, and a passive raw CAN monitor
+- Flash snapshots, CRP containers, the HC08 TPS patch, and calibration flashing through the external EFI_PROT
 
 ### Technology Stack
-- **.NET 8.0** (Windows Forms application)
-- **C# 11+** with nullable reference types enabled
-- **J2534-Sharp** (v1.0.0-CI00036) for hardware communication
+- **.NET 10** (`net10.0-windows7.0`, Windows Forms, x86 only because the J2534 DLLs are 32-bit)
+- **C# 14** (the SDK default) with nullable reference types enabled
+- **J2534-Sharp.Core** 2.0.4 for hardware communication; `Services/J2534Compat.cs` puts throw-on-error back over its
+  result-based API
+- **Vortice.Direct2D1 / Vortice.DXGI** 3.8.3 for the Tuning tab's graphs (GDI+ fallback)
 - **System.Text.Json** for configuration management
-- **ISO 15765 (ISO-TP)** protocol over CAN-bus
+- **ISO 15765 (ISO-TP)**, **CCP 2.1** and raw CAN over CAN-bus
 
 ## Project Structure
+
+| Project | Purpose |
+|---|---|
+| `LotusECMLogger` | The WinForms app: `Controls/` (tabs and dialogs), `Services/` (protocols and logic), `Models/`, `config/` (JSON presets, symbol catalogs, A2L files, copied to the output) |
+| `CrpTools` | CRP container pack/unpack library |
+| `CrpCli` | Command line over `CrpTools`: `unpack`, `convert` (CPT to CRP), `create` |
+| `Hc08Tools` | HC08 TPS table patch library |
+| `A2lTool` | Drafts and checks A2L files and axis inputs |
+| `CcpSimulator` | Firmware-backed fake T6 ECU over CCP; see its `README.md` |
+| `LotusECMLogger.Tests` | xUnit tests of the app, including UI tests and the broker against a fake adapter |
+| `LotusECMLogger.Ccp.Tests` | xUnit tests of CCP, high-speed logging, A2L and tuning against the simulator |
+
+`A2lTool`, `CcpSimulator` and `LotusECMLogger.Ccp.Tests` compile app sources as linked files, so anything they link
+(`Services/Ccp`, `Services/A2l`, `Services/Tuning`, the high-speed logger and symbol catalog) must not depend on WinForms
+or J2534.
+
+### Build and Test
+
+```
+dotnet build LotusECMLogger.sln -c Release /p:Platform=x86
+dotnet test LotusECMLogger.Tests -c Release
+dotnet test LotusECMLogger.Ccp.Tests -c Release
+```
+
+The tests run without `/p:Platform=x86`, as in CI (`.github/workflows/dotnet-build.yml`), because an x86 test host needs
+the x86 runtime. Pushing a `v*.*.*.*` tag publishes a release.
 
 ## Key Components
 
 ### Core Communication Components
 
-#### J2534OBDLogger (250+ lines)
-Main logging engine that:
-- Manages J2534 hardware connection
-- Runs background logging thread
-- Parses CAN responses
-- Coordinates CSV writing
-- Exposes data via event callbacks
+#### J2534LoggingService
+The OBD-II logger:
+- Holds the adapter on a DeviceExclusive broker lease while it logs, and drives its own ISO 15765 channel
+- Background thread sends requests in batches of five and drains replies with zero-timeout reads; the owner wants this
+  busy-wait loop kept as it is
+- A second thread writes the CSV through `DiscoveringSampleSink`
+- Polls every ECU in a `MultiECUConfiguration`, prefixing reading names with the ECU when there is more than one
+- Passes data and errors to `OBDLoggerControl` through callbacks
 
-#### Iso15765Service (250+ lines)
-ISO-TP protocol implementation:
-- Multi-frame message assembly/disassembly
-- OBD request sending
-- Response aggregation with timeout handling
+#### Iso15765Service
+OBD-II and Lotus services (Modes 01, 02, 03/07/0A, 04, 09, 0x11, 0x13, 0x3B):
+- Builds requests and parses replies; the adapter does the ISO-TP framing, and the link matches replies and timeouts
 - Runs over an `IDiagnosticLink` to one ECU; `ReadDtcs` and `ClearDiagnosticInformation` work on any link's ECU (ECM 0x7E0/0x7E8 or TCU 0x7E1/0x7E9), while every other method assumes the ECM. `J2534DtcService` reads the engine and then the TCU on separate links, one open at a time
 
 #### J2534Broker (Services/Broker)
@@ -57,6 +84,7 @@ The one owner of the J2534 adapter; design and status in `J2534-session-broker-p
   compile that folder without the broker.
 - ABS: KWP reads and passive telemetry (0xA2/0xA4/0xA8) are Shared; actuation and the bleed hold EcuExclusive(ABS);
   the connection probe and the bus sniff hold DeviceExclusive on their own channel.
+- `CanBusMonitor` (the CAN Monitor tab) also holds DeviceExclusive, on a channel that receives 11- and 29-bit IDs.
 - `J2534SharpBackend` is the only code that opens a J2534 device; nothing calls the DLL directly.
 - UI: controls disable their adapter buttons from `Controls/AdapterAvailability` (`Blocked` while someone else holds
   DeviceExclusive/DeviceReleased), not from flags pushed by MainWindow. `T6EFlasher` holds DeviceReleased while
@@ -65,43 +93,41 @@ The one owner of the J2534 adapter; design and status in `J2534-session-broker-p
 #### LiveDataReading
 Data model class:
 - Represents parsed OBD parameter
-- Contains name, float value, long value
-- Static `ParseCanResponse()` for OBD Mode 01/22 decoding
+- Contains name, float value, long value, source ECU
+- Static `ParseCanResponse()` decodes Mode 01/09/22 replies from the PID tables in `ObdPidDecoders`, and AEM UEGO replies
 
 ### Configuration System
 
-#### OBDConfiguration
-Configuration container:
-- ECM header (4 bytes)
-- List of IOBDRequest objects (Mode01Request, Mode22Request)
-- Message building methods
+#### MultiECUConfiguration / MultiECUConfigurationLoader
+What the OBD-II logger runs: a list of `ECURequestGroup`s (an `ECUDefinition` with its requests). The loader reads
+`config/obdLogger/*.json` in either format, multi-ECU or the older single-ECU one, which it converts.
 
-#### OBDConfigurationLoader (250+ lines)
-JSON configuration management:
-- Deserializes JSON configuration files
-- Custom `IntArrayByteConverter` for JSON byte arrays
-- File discovery and caching
-
+#### OBDConfiguration / OBDConfigurationLoader
+The older single-ECU format:
+- ECM header (4 bytes) and a list of `IOBDRequest` objects (`Mode01Request`, `Mode22Request`)
+- `IntArrayByteConverter` for JSON byte arrays, also used by the multi-ECU loader
 
 ### ECU Coding System
 
-#### T6eCodingDecoder (489 lines)
+#### T6eCodingDecoder
 Sophisticated bit-level decoder:
 - Decodes 64-bit ECU coding field (two 4-byte arrays)
 - Supports 40+ vehicle configuration options
 - Boolean flags, multi-bit fields, numeric ranges
+- `GetValidationIssues()` checks the firmware's own consistency rules; it does not cover every model
 - Both property-based and dictionary-based access patterns
 
 #### J2534EcuCodingService
 ECU coding service:
-- Mode 22 requests for coding read (PIDs 0x2263, 0x2264)
-- Raw CAN writing for coding updates
+- Mode 22 requests for coding read (PIDs 0x0263 low word, 0x0264 high word)
+- Raw CAN writing for coding updates: the same eight bytes to 0x500 through 0x505, under EcuExclusive(ECM)
 - Creates T6eCodingDecoder from responses
 
 
 ### HC08 TPS Patching (Hc08Tools library)
 
-C# port of `hc08_patcher/hc08_tps_sync.py`; the spec and test vectors are in `hc08_patcher/HC08_TPS_firmware_update.md`.
+C# port of `hc08_tps_sync.py`. Neither that script nor its spec (`HC08_TPS_firmware_update.md`, which the code comments
+cite) is in this repository; the spec's test vectors are reproduced in the tests.
 - `Hc08TpsPatcher.Analyze(prog, cal)`: pure function; runs all safety checks and builds a re-verified patched PROG in memory
 - `Hc08TpsPatcher.Apply(path, analysis, backup)`: timestamped backup + atomic replace; refuses if the file changed since analysis
 - `Hc08TpsProfiles.Known`: per-firmware table locations keyed by calibration ID (only C132E0278 so far)
@@ -162,31 +188,33 @@ C# port of `hc08_patcher/hc08_tps_sync.py`; the spec and test vectors are in `hc
 ### UI Components
 
 #### MainWindow - Top-Level Tabs
-1. **Vehicle Information**: VIN, calibration ID, CVN (hex), octane scalers per cylinder, then the TCU's Mode 09 identification (VIN, cal ID, CVN, ECU name) at 0x7E1/0x7E9 in its own list group (`VehicleParameterReading.Module`; a silent or refusing TCU is one Status row after a 1.5 s probe, never a failed load); includes Learned Data Reset button (OBD Mode 0x11)
-2.**Performance History**: Variant-aware Evora Mode 22 0x03xx reader with Overview, Usage, and Events subtabs  
-3. **Live Data**: Sub-tabs — High-Speed Log and OBD-II Logging (Logger + Logging Config)
+The CCP and CAN Monitor tabs are added in `MainWindow.cs`, the rest in the designer.
+1. **Vehicle Information**: VIN, calibration ID, CVN (hex), octane scalers per cylinder, then the TCU's Mode 09 identification (VIN, cal ID, CVN, ECU name) at 0x7E1/0x7E9 in its own list group (`VehicleParameterReading.Module`; a silent or refusing TCU is one Status row after a 1.5 s probe, never a failed load); an HS LOGGER indicator from a CCP probe; Set VIN (Mode 0x3B), Dyno Mode (Mode 0x2F) and Adaptations Reset (Mode 0x11) buttons
+2. **Performance History**: Variant-aware Evora Mode 22 0x03xx reader with Overview, Usage, and Events subtabs
+3. **Logging**: Sub-tabs — High-Speed Log and OBD-II Logging (Logger + Logging Config)
 4. **ECU Coding**: Vehicle configuration bit field editor
-5. **Diagnostic Trouble Codes**: Read stored (Mode 03), pending (Mode 07), and permanent (Mode 0A) codes from the engine ECU and the TCU at the standard second OBD-II ECU slot (0x7E1/0x7E9; an absent TCU degrades to "not available"), with a Module column; read the engine freeze frame (Mode 02) captured when a code set — triggering DTC plus decoded parameters, raw hex for undecoded PIDs; clear engine codes and freeze frames (Mode 04) and clear TCU codes with a separate button, each with confirmation
+5. **Diagnostic Trouble Codes**: Read stored (Mode 03), pending (Mode 07), and permanent (Mode 0A) codes from the engine ECU and the TCU at the standard second OBD-II ECU slot (0x7E1/0x7E9; an absent TCU degrades to "not available"), with a Module column; read the engine freeze frame (Mode 02) captured when a code set — triggering DTC plus decoded parameters, raw hex for undecoded PIDs; clear engine codes and freeze frames (Mode 04) and clear TCU codes with a separate button, each with confirmation. A second sub-tab reads the Lotus service 0x13 list (`J2534Mode13DtcService`, engine only)
 6. **Emissions**: OBD-II inspection pre-check (`IEmissionsService` / `J2534EmissionsService`): readiness monitors with support and completion since clear (PID 0x01) and this drive cycle (PID 0x41), MIL, OBD standard, since-cleared counters, stored/pending/permanent DTCs, VIN. `EmissionsCheckEvaluator` judges the read against California Smog Check or federal I/M rules by model year (decoded from the VIN, user-overridable), citing BAR's OBD Test Reference and 40 CFR 85.2207/85.2222; California's "Modified Software" check compares Cal ID / CVN against `StockSoftwareCatalog` (`config/stock_software.json`, ships empty because BAR's list is unpublished); pure decoding lives in `EmissionsDecoder`
 7. **Snapshots**: One-shot `.bin` downloads of T6 (2011+) flash regions (Learned Data, Calibration, Program) over the shared CCP session (`CcpFlashSnapshot`, `T6FlashRegion`); each read is checked against the ECU's own BUILD_CHKSUM of the region before it is saved, and the button cancels a running download
 8. **CCP**: CCP 2.1 master UI on the shared `CcpSessionHost`. `CcpControl` holds connect/identify (slave ID, version, resources, build from the calibration ID, CAL RAM range) above five sub-tabs and a shared log: **Memory** (read to hex/`.bin`, checksum or byte-level diff against a file with symbol/table-cell names, guarded calibration-RAM writes via `CcpCalibrationWriter` and Restore Backup), **Tuning** (`CcpTuningPanel`, modelled on the owner's RaiderLite editor: open a calibration file with its `config/a2l` A2L, browse items in a tree of A2L GROUPs (`CalibrationTree`), edit in `CalibrationGrid` with a fine/coarse/value toolbar (`StepField`), multiply, interpolate both/vertical/horizontal, smooth, revert, paste and undo, beside a Direct2D graph (`Controls/Plotting`: lines or a 3D surface, GDI+ fallback), Save As, and live sync to the ECU through `LiveTuningSession`; while Tuning is selected the CCP header shrinks to its button row and the log to a one-line strip, giving the editor most of the window; a live cursor (`LiveCursor`, Phase 6e) streams each table's bound axis inputs over DAQ and marks where the ECU is reading it in the grid and graph; an ECU load strip (`EcuLoadMonitor`, Phase 6g; `Services/Tuning/EcuLoad.cs`) shows the firmware's own main-loop and 2 kHz-interrupt timings and stack watermark from per-build addresses (`EcuLoadMap`), with Reset maxima; Record logs a replayable session (`TuningRecorder`, which also logs the ECU load channels) that also feeds the cursor, and Open Recording replays one: a timeline (`ReplayTimeline`) to play or seek, the calibration and cursor as they were, and Cells read shading each cell by time spent there), **Variables** (`CcpVariablesPanel`: catalog joined with the ECU's variable table, live DAQ watch, read once), **Traffic** (`CcpTrafficPanel`: session counters and latency, DAQ list owners, decoded command trace), **Self-Test** (`CcpSelfTestPanel`: read-only `CcpSelfTest` checklist with a saved text report). The session is shared with the High-Speed Log tab, Snapshots, Erase Model Info and the Vehicle Info probe. `CcpControlUiTests` drives the tab end to end against the simulator; design and status in `CCP-client-plan.md`
-9. **CAN Monitor**: passive raw CAN capture (`CanBusMonitor`, DeviceExclusive "the CAN bus monitor", 11- and 29-bit, never transmits) in `CanMonitorControl`: a scrolling log or one row per ID (latest data, count, mean period), an arbitration-ID filter (`CanIdFilter`: hex IDs and ranges, `!` to hide, e.g. `7E0-7EF, !0A2`) applied to past and new frames, pause, and CSV export of the filtered log; tests in `CanBusMonitorTests`
+9. **ABS**: Bosch ESP8 over KWP2000 at 0x6F4/0x6F5 (`IAbsService` / `J2534AbsService`, `AbsKwpSession`) with sub-tabs Module & Faults, Live State, Telemetry (passive, optional CSV) and Pump & Valves (untested actuation and bleeding). Services that change persistent module state are left out on purpose
+10. **CAN Monitor**: passive raw CAN capture (`CanBusMonitor`, DeviceExclusive "the CAN bus monitor", 11- and 29-bit, never transmits) in `CanMonitorControl`: a scrolling log or one row per ID (latest data, count, mean period), an arbitration-ID filter (`CanIdFilter`: hex IDs and ranges, `!` to hide, e.g. `7E0-7EF, !0A2`) applied to past and new frames, pause, and CSV export of the filtered log; tests in `CanBusMonitorTests`
 
-#### EcuCodingControl (250+ lines)
+#### EcuCodingControl
 ECU coding editor:
 - Read/write button handlers
 - Dynamic UI generation from decoder options
-- Change tracking and modification
-- Backup creation before writes
+- Change tracking and modification, with invalid combinations highlighted
+- Backup creation before writes (`coding_backup_<timestamp>.txt` in the current directory, not `LoggerPaths`)
 
-#### VehicleInfoControl (250+ lines)
+#### VehicleInfoControl
 Vehicle information display:
-- Async vehicle data loading
-- ListView presentation
-- PID discovery and querying
+- Loads off the UI thread through `VehicleInfoService`, then probes for CCP
+- ListView grouped by module (ECM, TCU)
+- Hosts Set VIN (`SetVinDialog`), Dyno Mode (`J2534DynoModeService`) and Adaptations Reset (`J2534ObdResetService`), each
+  with its warnings
 
-#### ObdResetControl
-Learned data reset UI:
-- Safe reset operation with confirmation dialogs
-- OBD Mode 0x11 implementation
-
+#### Tools Menu
+`T6EFlasher`, `EraseModelInfoDialog` (CCP; per-build addresses in `config/coding/codingCommands.json`),
+`CrpUnpackerDialog`, `CrpCreatorDialog` and `Hc08TpsPatchDialog`. The in-app guide is `HelpDialog`; the README has the
+user documentation and the developer TODO list.

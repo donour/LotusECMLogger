@@ -19,7 +19,7 @@ With LotusECMLogger, you can log not only generic OBD-II parameters, but also Lo
 - **Advanced T6e tools**: calibration flashing, CRP container pack/unpack, model-info erase for firmware migration, and the HC08 throttle-monitor TPS table patch.
 - **Free and open source**: No cost, no restrictions, and community-driven development.
 
-![GUI](screenshots/Screenshot-20260828.png)
+![GUI](screenshots/Screenshot-20261217.png)
 
 ## Requirements
 
