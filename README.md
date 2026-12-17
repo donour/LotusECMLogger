@@ -9,9 +9,10 @@ With LotusECMLogger, you can log not only generic OBD-II parameters, but also Lo
 - **Performance history**: Read the Evora ECU's persistent usage histograms, standing-start results, top speeds/RPM, and retained low-oil/lateral-G events.
 - **Capture Lotus-specific data**: Log unique parameters such as variable cam control, knock control, and more.
 - **High-speed channel logging**: Stream internal ECU channels over CAN at up to 100 Hz per channel — far faster than OBD-II polling — with a searchable symbol catalog for picking channels and optional AEM X-Series wideband integration. Needs a calibration that enables the ECU's logger (see [CCP requirements](#ccp-requirements)).
-- **ECU configuration & diagnostics**: Read and modify ECU coding, read and clear trouble codes (including pending, permanent, and the Lotus service 0x13 "all codes" list), read freeze frames, program the VIN, and reset learned/adaptive data.
+- **ECU configuration & diagnostics**: Read and modify ECU coding, read and clear engine and transmission trouble codes (including pending, permanent, and the Lotus service 0x13 "all codes" list), read freeze frames, program the VIN, and reset learned/adaptive data.
 - **Emissions pre-check**: Read every readiness monitor's support and status, the MIL, trouble codes, and the calibration ID and CVN, and judge them against California Smog Check or federal I/M rules before an inspection.
 - **ABS/ESP diagnostics**: Read the Bosch ESP8 module's identification, coding and fault records, watch its 100 Hz wheel-speed broadcasts, read its internal state, and run the hydraulic bleed/test routines.
+- **CAN bus monitor**: Passively capture every raw frame on the bus, filter by arbitration ID, and save the result to CSV.
 - **Dyno mode**: Enable the ECU's diagnostic override to suppress faults from external systems (such as ABS) during dyno runs.
 - **Memory snapshots**: Download the T6 ECU's learned-data, calibration, and program flash regions to binary files over CCP, each checked against the ECU's own checksum.
 - **CCP calibration interface**: Read, checksum and write ECU memory, watch internal variables, and edit calibration tables live with the engine running - with a cursor showing where the ECU is reading each table, and recordings you can replay to see which cells were used.
@@ -23,7 +24,7 @@ With LotusECMLogger, you can log not only generic OBD-II parameters, but also Lo
 ## Requirements
 
 - **Lotus Vehicle with CAN**: This should be any 2008+ model.
-- **x86 Windows Computer**: Tested with Windows 11, but Windows 7+ is supported. Note that the software is 32bit.
+- **Windows 10 or 11 PC**: .NET 10 does not support Windows 7 or 8.1. The app is 32-bit, because J2534 drivers are. For Windows 11 on ARM, see the [OpenPort 2.0 setup guide](Windows_11_ARM_OpenPort_J2534_Setup_Guide.md).
 - **.NET 10 Desktop Runtime (x86)**: Released builds are framework-dependent, so the 32-bit desktop runtime must be installed.
 - **J2534-compliant Pass-Thru Device**: This is a widely supported industry standard. Beware cheap devices that are not standards compliant.
 
@@ -35,7 +36,7 @@ The High-Speed Log, Snapshots, the CCP tab and Erase Model Info all talk to the 
 
 ## Supported Adapters
 
-LotusECMLogger should work with an J2534-compliant pass-thru device connected via USB. Popular options include:
+LotusECMLogger should work with any J2534-compliant pass-thru device connected via USB. Popular options include:
 
 - **Tactrix OpenPort 2.0**: (discontinued) A widely used J2534 device known for its reliability and performance.
 - **TopDon RLink X3**: Requires J2534 driver download from TopDon
@@ -48,12 +49,12 @@ LotusECMLogger should work with an J2534-compliant pass-thru device connected vi
 
 The app opens the J2534 adapter once and shares it between features, so most of them work at the same time: a connected CCP session (the CCP tab, High-Speed Log, Snapshots) alongside DTC reads, vehicle information, the emissions check and ABS telemetry, for example. A few need more:
 
-- **OBD-II logging**, the ABS **Test Connection** and **Sniff Bus**, and the **T6E Calibration Flasher** need the whole adapter. While one runs, the other features' buttons are greyed out, and starting one while anything else is using the adapter is refused with the name of what is in the way.
+- **OBD-II logging**, the **CAN Monitor**, the ABS **Test Connection** and **Sniff Bus**, and the **T6E Calibration Flasher** need the whole adapter. While one runs, the other features' buttons are greyed out, and starting one while anything else is using the adapter is refused with the name of what is in the way.
 - **Operations that change an ECU** hold that ECU to themselves while they run: clearing engine or transmission trouble codes, writing the VIN or ECU coding, the learned-data reset, dyno mode, and ABS pump/valve actuation and bleeding. They are refused while something else is talking to that ECU (for example a connected CCP session blocks an engine DTC clear, but not a transmission one), and the message says what to stop.
 
 ## Output Files
 
-Every logger writes beneath one folder — `Documents\LotusECMLogger` — with per-mode, timestamped file names: `HighSpeed_<timestamp>.csv`, `LiveData_<timestamp>.csv`, and `ABS_Telemetry_<timestamp>.csv`. Memory snapshots default to the same folder as `.bin` files. The CCP tab saves a backup before every write in `ccp-backups`, and tuning recordings in `recordings`. If the application hits an unexpected error it also drops a `crash_<timestamp>.txt` report there and, where the fault is recoverable, keeps running rather than closing.
+Every logger writes beneath one folder — `Documents\LotusECMLogger` — with per-mode, timestamped file names: `HighSpeed_<timestamp>.csv`, `LiveData_<timestamp>.csv`, and `ABS_Telemetry_<timestamp>.csv`. Memory snapshots default to the same folder as `.bin` files. The CCP tab saves a backup before every write in `ccp-backups`, and tuning recordings in `recordings`. Two things are saved elsewhere: a CAN Monitor capture goes wherever you choose in its **Save CSV…** dialog, and the backup made before an ECU Coding write (`coding_backup_<timestamp>.txt`) goes to the application's current working directory. If the application hits an unexpected error it also drops a `crash_<timestamp>.txt` report there and, where the fault is recoverable, keeps running rather than closing.
 
 ## User Interface Features
 
@@ -78,7 +79,7 @@ All logging tools live under a single Logging tab, with sub-tabs for each loggin
 
 **High-Speed Log** — Streams internal ECU channels directly over CAN at up to 100 Hz per channel, far faster than OBD-II polling. Instead of request/response messages, it programs the ECU as an autonomous sampler that broadcasts the channels you select, making it possible to capture fast transients such as per-cylinder ignition advance and knock retard, throttle and pedal movement, AFR, MAF, load, and torque.
 
-Channels can be loaded two ways. JSON presets (per ECU calibration version, from `config/highSpeedLogger`) provide ready-made channel sets for tasks such as ignition tuning, fuel and closed-loop fuel diagnostics, fuel learning, throttle diagnostics, DPM diagnostics, and dyno tuning. **Add Channels…** opens a searchable picker backed by per-ECU symbol catalogs (Ghidra CSV exports in `config/highSpeedLogger/database`), where you filter named ECU variables by text and unit, hide arrays and calibration constants, multi-select, and add them with size, scale, and unit derived automatically from each symbol's type. Either way the channels land in a spreadsheet-style grid where you check the ones to log and pick a per-channel rate from 1, 2, 5, 10, 20, 50, or 100 Hz.
+Channels can be loaded two ways. JSON presets (per ECU calibration version, from `config/highSpeedLogger`) provide ready-made channel sets for tasks such as ignition and dyno tuning, fuel and closed-loop fuel diagnostics, fuel learning, load, throttle and DPM diagnostics, and A/C diagnosis. **Add Channels…** opens a searchable picker backed by per-ECU symbol catalogs (Ghidra CSV exports in `config/highSpeedLogger/database`, shipped for B132E0091 and C132E0278), where you filter named ECU variables by text and unit, hide arrays and calibration constants, multi-select, and add them with size, scale, and unit derived automatically from each symbol's type. Either way the channels land in a spreadsheet-style grid where you check the ones to log and pick a per-channel rate from 1, 2, 5, 10, 20, 50, or 100 Hz.
 
 The selection is compiled into a logging program that respects the firmware's packing rules — at most 7 payload bytes per frame, 12 frames per group, and 10 groups — and same-rate groups are staggered across scheduler slots so they do not burst onto the bus together. A **Test Connection** button verifies that the ECU answers before you start — on a stock calibration it does not (see [CCP requirements](#ccp-requirements)). An **AEM Wideband** toggle polls an AEM X-Series wideband (OBDII variant) over OBD-II in parallel and merges lambda/AFR into the CSV as extra columns, with live λ/AFR shown in the status panel. Live status also shows frame counts, drop counts, and last-update time while logging.
 
@@ -115,7 +116,7 @@ Continuous monitors (misfire, fuel system, comprehensive components) are never c
 
 **Stock software list.** BAR doesn't publish its list of approved configurations, so the software check uses `config/stock_software.json`, a map from calibration ID to its stock CVNs, e.g. `{ "C132E0278": ["0x0000ABCD"] }`. The file ships empty. Until a car's calibration ID is listed, the software check reads *Unknown* and the California verdict is Inconclusive. Record the values from a car known to be running stock software, or ask a Lotus dealer.
 
-This is a pre-check only. It reads the engine ECU alone, while a station queries every emissions module (on an automatic, also the transmission controller). A station also checks visually that the MIL bulb lights with the key on and goes out with the engine running. The check needs the ignition on and logging stopped.
+This is a pre-check only. It reads the engine ECU alone, while a station queries every emissions module (on an automatic, also the transmission controller). A station also checks visually that the MIL bulb lights with the key on and goes out with the engine running. The check needs the ignition on and OBD-II logging stopped.
 
 ### Snapshots
 The Snapshots tab takes one-shot binary downloads of a T6 (2011+) ECU's flash over CCP, saving each to a `.bin` file named after the ECU's build:
@@ -145,6 +146,14 @@ The ABS tab talks to the Bosch ESP8 ABS/ESP module over KWP2000 (ISO 14230) on C
 - **Telemetry** — passively decodes the module's 100 Hz wheel-speed and status broadcasts, transmitting nothing, with an optional **Log to CSV** toggle.
 - **Pump & Valves (untested)** — runs the hydraulic actuation routines used for brake bleeding and testing: quick valve cycle, pressure-hold test, bleed circulation, per-wheel cycle, full system test, and the published three-phase bleed sequence (30 s circulate, 10 s hold, 5 s cycle). These drive the pump motor and solenoid valves, so they demand a stationary vehicle with the ignition on, engine off, and brake released; a preconditions check and a stop control are provided.
 
+### CAN Monitor
+The CAN Monitor tab captures every frame on the CAN bus, with both 11-bit and 29-bit IDs. It only listens and never transmits. It needs the whole adapter, so it can't start while another feature is using the adapter, and the other features are unavailable while it runs.
+
+- **One row per ID** shows the latest data, frame count and mean period for each arbitration ID. Turn it off for a scrolling log of individual frames, with optional auto-scroll. The log keeps up to 500,000 frames and drops the oldest when it is full.
+- **Arbitration ID filter** takes hex IDs and ranges separated by commas or spaces, with `!` to hide one: `7E0-7EF, !7E8`. It applies to frames already captured as well as new ones.
+- **Pause display** freezes the view while capture continues.
+- **Save CSV…** exports the individual frames that pass the filter, with timestamps from the adapter's own clock.
+
 ## Tools Menu
 
 ### T6E Calibration Flasher
@@ -166,7 +175,7 @@ The T6 ECU contains a second processor, an HC08 that independently monitors the 
 
 ## Help Menu
 
-**User Guide** opens an in-application, navigable guide to each tab and tool. **About LotusECMLogger** shows version and license information.
+**User Guide** opens an in-application, navigable guide to the tabs and tools. **About LotusECMLogger** shows version and license information.
 
 ## Developer TODOs
 
@@ -175,9 +184,9 @@ The T6 ECU contains a second processor, an HC08 that independently monitors the 
 
 ### Stability
 - **`OBDLoggerControl.SafeUIInvoke` uses blocking `Invoke`.** The J2534 polling thread blocks until the UI thread has processed each batch, so any UI hitch costs sample rate directly. It also stalls the error path: `Logger_ExceptionOccurred` is raised on the logger thread and marshalled with `Invoke`, and its handler calls `Stop()`, which joins the very thread parked inside that `Invoke` — the UI freezes until the 2 s and 1 s join timeouts expire. Fix: `BeginInvoke`, or better, have the worker publish to a snapshot and let a UI timer render it at a fixed rate.
-- **A single transient bus error ends the logging session permanently.** Any exception in the logger loop stops logging and raises a modal dialog; there is no retry or reconnect. A dropped frame or a momentary interface glitch should not end a dyno pull.
+- **A single adapter error ends the OBD-II logging session permanently.** A refused send or an unanswered request only costs one poll, but any exception in the logger loop, such as a failed adapter read, stops logging and raises a modal dialog; there is no retry or reconnect. A momentary interface glitch should not end a dyno pull.
 - **`SetThreadExecutionState` is called on the hot path and cleared on the wrong thread.** `OBDLoggerControl.Logger_DataLogged` P/Invokes it on every UI batch where once at start and once at stop would do. `StopLogger` then clears it from the UI thread, but the flag is per-thread, so the logger thread's sleep-prevention request is only released as a side effect of that thread exiting. Fix: set and clear once, on a single thread.
-- **Shutdown has four different teardown routes.** `MainWindow_FormClosing` explicitly stops only the OBD logger; the high-speed and ABS loggers stop through control disposal (`HighSpeedLogService.Dispose() => StopLogging()` and equivalents). That works, but it is an implicit ordering dependency that is easy to break by moving a control. There is also no confirmation when closing the window mid-log. Fix: one explicit shutdown path that stops every active logger and prompts if any were running.
+- **Shutdown has several different teardown routes.** `MainWindow_FormClosing` explicitly stops only the OBD logger and the CAN monitor; the CCP session and the J2534 broker are disposed in `FormClosed`; the high-speed and ABS loggers stop through control disposal (`HighSpeedLogService.Dispose()` and `J2534AbsService.Dispose()`). That works, but it is an implicit ordering dependency that is easy to break by moving a control. There is also no confirmation when closing the window mid-log. Fix: one explicit shutdown path that stops every active logger and prompts if any were running.
 
 ### Performance
 - **`LiveDataReading.ParseCanResponse` allocates on every sample.** It runs `ecu.Name.Contains("UEGO", OrdinalIgnoreCase)` — a string search — on every CAN response, and the multi-ECU path rebuilds each reading's name with `$"{prefix}{reading.name}"` every sample. At 100 Hz across ~30 readings that is thousands of short-lived strings per second. Fix: precompute an `IsUego` flag and the prefixed channel names once on `ECUDefinition`.
@@ -191,14 +200,11 @@ The T6 ECU contains a second processor, an HC08 that independently monitors the 
 - **Nothing persists between runs.** `Properties/Settings.settings` is still an empty profile, so window size and position, the last-used OBD configuration, the high-speed preset, the ECU variant selection and the output directory all reset on every launch.
 - **No J2534 device selection.** `J2534SharpBackend` (the broker's only way to the hardware) uses the first installed driver and its first device, so anyone with two interfaces registered cannot choose between them. A missing driver is now reported as such. Fix: a device picker, remembered between runs (broker plan, Phase 8).
 - **No way to reach the logs from inside the app.** The active log path is shown as static text and there is no "Open log folder" action anywhere. One menu item.
-- **Errors are reported exclusively through modal dialogs.** A `MessageBox` mid-drive or mid-pull blocks everything until someone reaches over to dismiss it. A status strip with a scrollback pane would suit the context better.
-- **`OBDLoggerControl.StartLoggerButton_Click` sets `IsLogging = true` before validating the configuration**, so the early return on a missing config leaves Start disabled and Stop enabled with no logger running.
+- **Most errors are reported through modal dialogs.** A `MessageBox` mid-drive or mid-pull blocks everything until someone reaches over to dismiss it. The CCP tab's log and the CAN Monitor's status line already report inline; a shared status strip with a scrollback pane would suit the other tabs better.
+- **The in-app User Guide has no CAN Monitor page.** `HelpDialog` covers every other tab.
 
 ### Code Quality
 - **`T6eCodingDecoder` validation rules are incomplete.** Coding validation only covers a subset of models. Add validation rules for S2, Exige, and Emira variants.
 - **`J2534EcuCodingService` program-mismatch repair is unimplemented.** When the ECU is unlocked, read the program-mismatch flag and, if set, optionally clear it by issuing the reset command through the coding handler (command register accepts values 1–7).
 - **`J2534Compat` shim should eventually be removed.** It restores J2534-Sharp v1 throw-on-error semantics on top of the result-based v2 API. Long term, handle `J2534Result`/`J2534Result<T>` (`.IsSuccess`/`.Status`/`.IsTimeout`) explicitly at each call site and delete the shim.
-- **Test coverage is uneven.** `LotusECMLogger.Tests` now covers `CsvSampleSink`, `DiscoveringSampleSink`, `LiveDataReading.ParseCanResponse`, the OBD configuration loaders, `PerformanceHistoryDecoder`, `FreezeFrameDecoder`, `Mode13Decoder`, the emissions check (`EmissionsDecoder`, `EmissionsCheckEvaluator`, `StockSoftwareCatalog`), CRP pack/unpack round-trips, the HC08 TPS patcher, and the CCP tab end to end against a simulated ECU. `LotusECMLogger.Ccp.Tests` covers the CCP stack: the protocol master and session sharing, the high-speed log planner and service (with golden fixtures for every shipped preset), the A2L reader and generator, the calibration image, live tuning, the live cursor, the ECU load figures, and recording and replay. Still verified only by hand against a car: `T6eCodingDecoder` and the ABS decoders. Both are pure functions over bytes and files and need no hardware, so extending coverage is the cheapest available safety net. The J2534 broker is tested against a fake adapter (`FakeJ2534Backend`) that reproduces the OpenPort 2.0's measured behaviour.
-
-### Protocol / Data
-- **Throttle position scaling constant may not be portable.** `LiveDataReading.cs` uses a hard-coded divisor of 77 as the observed max raw throttle value, and PID 0x11 currently appears to be scaled twice (`raw * 100 / 77`, then `* 100 / 255`). Verify against the OBD spec and replace with a single documented or configurable scaling.
+- **Test coverage is uneven.** `LotusECMLogger.Tests` now covers `CsvSampleSink`, `DiscoveringSampleSink`, `LiveDataReading.ParseCanResponse`, the OBD configuration loaders, `PerformanceHistoryDecoder`, `FreezeFrameDecoder`, `Mode13Decoder`, the emissions check (`EmissionsDecoder`, `EmissionsCheckEvaluator`, `StockSoftwareCatalog`), CRP pack/unpack round-trips, the HC08 TPS patcher, the one-shot diagnostic services and their reply matching, the engine and TCU trouble-code read, the CAN monitor, and the CCP tab end to end against a simulated ECU. `LotusECMLogger.Ccp.Tests` covers the CCP stack: the protocol master and session sharing, the high-speed log planner and service (with golden fixtures for 11 of the 14 shipped presets, and a check that every preset's symbols resolve in its catalog), the A2L reader and generator, the calibration image, live tuning, the live cursor, the ECU load figures, and recording and replay. The J2534 broker, and the OBD-II logger and ABS service on top of it, are tested against a fake adapter (`FakeJ2534Backend`) that reproduces the OpenPort 2.0's measured behaviour. Those tests check adapter sharing rather than decoded values, so the option decoding and validation in `T6eCodingDecoder` and the values from the ABS decoders are still verified only by hand against a car. Both are pure functions over bytes and need no hardware, so extending coverage is the cheapest available safety net.
