@@ -168,7 +168,7 @@ namespace LotusECMLogger.Controls
             }
             // The broker refused (another feature holds the adapter), the adapter is missing or busy, or it
             // refused the logger's channel or filters. Start has already given the adapter back.
-            catch (Exception ex) when (ex is J2534Exception or BrokerBusyException or IOException)
+            catch (Exception ex) when (ex is BrokerBusyException or IOException)
             {
                 logger?.Dispose();
                 logger = null;
@@ -328,7 +328,7 @@ namespace LotusECMLogger.Controls
 
                 string errorMessage = ex switch
                 {
-                    J2534Exception j2534Ex => $"J2534 Interface Error: {j2534Ex.Message}",
+                    J2534AdapterException j2534Ex => $"J2534 Interface Error: {j2534Ex.Message}",
                     TimeoutException => "Communication timeout with ECM. Please check connections.",
                     UnauthorizedAccessException => "Unable to access log file. Check file permissions.",
                     IOException ioEx => $"File I/O Error: {ioEx.Message}",

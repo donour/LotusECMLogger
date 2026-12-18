@@ -236,7 +236,7 @@ namespace LotusECMLogger.Tests
             var iso = adapter.OpenChannels(BrokerProtocol.Iso15765).Single();
             var waiting = Task.Run(() => link.Exchange(StoredDtcs));
             Thread.Sleep(30);
-            iso.ReadError = new J2534Exception(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
+            iso.ReadError = new J2534AdapterException(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
 
             var failure = await Assert.ThrowsAsync<IOException>(() => waiting.WaitAsync(TimeSpan.FromSeconds(2)));
             Assert.Contains("unplugged", failure.Message);

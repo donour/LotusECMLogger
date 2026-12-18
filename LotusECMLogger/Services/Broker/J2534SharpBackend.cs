@@ -22,7 +22,11 @@ namespace LotusECMLogger.Services.Broker
             // Never disposed: J2534-Sharp.Core v2's LoadAPI caches one API instance per DLL for the whole process,
             // and disposing it poisons that cache, so the next LoadAPI returns a disposed instance and OpenDevice
             // throws ObjectDisposedException. Disposing the device (PTClose) is what frees the adapter.
-            J2534API api = J2534APIFactory.LoadAPI(apis[0].FileName).Unwrap();
+            var loaded = J2534APIFactory.LoadAPI(apis[0].FileName);
+            if (!loaded.IsSuccess)
+                throw new J2534AdapterException(loaded.Status,
+                    $"Could not load the J2534 driver {apis[0].Name} ({apis[0].FileName}): {Detail(loaded.Status, loaded.ErrorMessage)}");
+            J2534API api = loaded.Value;
             var device = api.OpenDevice("");
             if (device.IsError)
             {
@@ -32,10 +36,15 @@ namespace LotusECMLogger.Services.Broker
                 if (device.Status == ResultCode.DEVICE_NOT_CONNECTED)
                     throw new IOException(
                         $"The J2534 adapter ({apis[0].Name}) is not connected, or another program is using it.");
-                throw new J2534Exception(device.Status, device.ErrorMessage);
+                throw new J2534AdapterException(device.Status,
+                    $"Could not open the J2534 adapter ({apis[0].Name}): {Detail(device.Status, device.ErrorMessage)}");
             }
             return new Device(device.Value);
         }
+
+        /// <summary>The driver's own message where it gave one, always with the status.</summary>
+        private static string Detail(ResultCode status, string? message) =>
+            string.IsNullOrWhiteSpace(message) ? status.ToString() : $"{message} ({status})";
 
         private sealed class Device : IJ2534Device
         {
@@ -60,7 +69,10 @@ namespace LotusECMLogger.Services.Broker
                     BrokerProtocol.CanWithExtendedIds => _device.OpenChannel(Protocol.CAN, Baud.CAN, ConnectFlag.CAN_ID_BOTH),
                     _ => throw new ArgumentOutOfRangeException(nameof(protocol)),
                 };
-                var opened = new Channel(protocol, channel.Unwrap());
+                if (!channel.IsSuccess)
+                    throw new J2534AdapterException(channel.Status,
+                        $"The adapter would not open a {protocol} channel: {Detail(channel.Status, channel.ErrorMessage)}");
+                var opened = new Channel(protocol, channel.Value);
                 lock (_channels) _channels.Add(opened);
                 return opened;
             }
@@ -83,7 +95,12 @@ namespace LotusECMLogger.Services.Broker
 
             public BrokerProtocol Protocol { get; } = protocol;
 
-            public void Send(byte[] message) => channel.SendMessage(message).ThrowIfError();
+            public void Send(byte[] message)
+            {
+                var sent = channel.SendMessage(message);
+                if (!sent.IsSuccess)
+                    throw new J2534AdapterException(sent.Status, $"J2534 send failed: {Detail(sent.Status, sent.ErrorMessage)}");
+            }
 
             public bool SendBatch(IReadOnlyList<byte[]> messages)
             {
@@ -98,7 +115,7 @@ namespace LotusECMLogger.Services.Broker
                 // J2534 reports TIMEOUT whenever fewer messages than asked for arrived, so the messages are kept
                 // before the status is judged. Anything else means the adapter itself failed.
                 if (!read.IsSuccess && !read.IsTimeout && !read.IsBufferEmpty && read.Status != ResultCode.BUFFER_OVERFLOW)
-                    throw new J2534Exception(read.Status, $"J2534 read failed: {read.Status}");
+                    throw new J2534AdapterException(read.Status, $"J2534 read failed: {read.Status}");
                 if (read.Messages.Length == 0) return [];
                 return Array.ConvertAll(read.Messages, m => new ReceivedMessage(m.Data, m.RxStatus, m.Timestamp));
             }
@@ -108,10 +125,19 @@ namespace LotusECMLogger.Services.Broker
                 var result = channel.StartMessageFilter(filter);
                 if (result.Status == ResultCode.EXCEEDED_LIMIT)
                     throw new FilterLimitException($"The adapter has no free {Protocol} filter.");
-                return result.Unwrap();
+                if (!result.IsSuccess)
+                    throw new J2534AdapterException(result.Status,
+                        $"The adapter would not start a {Protocol} filter: {Detail(result.Status, result.ErrorMessage)}");
+                return result.Value;
             }
 
-            public void StopFilter(int filterId) => channel.StopMessageFilter(filterId).ThrowIfError();
+            public void StopFilter(int filterId)
+            {
+                var stopped = channel.StopMessageFilter(filterId);
+                if (!stopped.IsSuccess)
+                    throw new J2534AdapterException(stopped.Status,
+                        $"The adapter would not stop {Protocol} filter {filterId}: {Detail(stopped.Status, stopped.ErrorMessage)}");
+            }
 
             public void Dispose()
             {

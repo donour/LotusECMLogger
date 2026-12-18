@@ -98,4 +98,14 @@ namespace LotusECMLogger.Services.Broker
 
     /// <summary>The channel has no free filter (the OpenPort 2.0 allows 10 per channel, measured 2026-11-25).</summary>
     public sealed class FilterLimitException(string message) : IOException(message);
+
+    /// <summary>
+    /// A J2534 call failed: the backend's way of reporting a non-success <see cref="ResultCode"/>. It is an
+    /// <see cref="IOException"/>, like every other adapter failure, so callers catch the one type.
+    /// </summary>
+    public sealed class J2534AdapterException(ResultCode status, string message)
+        : IOException(string.IsNullOrEmpty(message) ? $"J2534 error: {status}" : message)
+    {
+        public ResultCode Status { get; } = status;
+    }
 }

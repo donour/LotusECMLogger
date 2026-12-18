@@ -185,7 +185,7 @@ namespace LotusECMLogger.Tests
         {
             using var bench = new Bench();
             var session = await bench.Host.AcquireAsync();
-            bench.Adapter.OpenChannels(BrokerProtocol.Can).Single().ReadError = new J2534Exception(
+            bench.Adapter.OpenChannels(BrokerProtocol.Can).Single().ReadError = new J2534AdapterException(
                 SAE.J2534.ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
 
             var deadline = Environment.TickCount64 + 2000;

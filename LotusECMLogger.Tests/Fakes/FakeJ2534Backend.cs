@@ -73,7 +73,7 @@ namespace LotusECMLogger.Tests.Fakes
             if (OpenError is Exception error) throw error;
             lock (_dllLock)
             {
-                if (DevicesOpen > 0) throw new J2534Exception(ResultCode.DEVICE_NOT_CONNECTED, "");
+                if (DevicesOpen > 0) throw new J2534AdapterException(ResultCode.DEVICE_NOT_CONNECTED, "");
                 DevicesOpened++;
                 DevicesOpen++;
             }

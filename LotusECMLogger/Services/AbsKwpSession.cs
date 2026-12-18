@@ -71,7 +71,7 @@ namespace LotusECMLogger.Services
                 // The link accepts only the ABS response id with SID + 0x40, or 7F <SID> <NRC>.
                 reply = _link.Exchange(kwpPayload, echoLength: 0, timeoutMs: ReplyTimeoutMs);
             }
-            catch (Exception ex) when (ex is IOException or J2534Exception)
+            catch (IOException ex)
             {
                 // A refused send or a failed adapter is one failed request, as a timeout is: callers
                 // report it and still run their clean-up (stopping a routine, restoring the session).
@@ -160,7 +160,7 @@ namespace LotusECMLogger.Services
             {
                 _link.Send([AbsProtocol.SidTesterPresent, AbsProtocol.TesterPresentSuppressResponse]);
             }
-            catch (Exception ex) when (ex is IOException or J2534Exception)
+            catch (IOException)
             {
                 // Fire-and-forget, as before: a lost keep-alive shows up as the next request failing.
             }

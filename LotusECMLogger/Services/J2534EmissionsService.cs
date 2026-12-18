@@ -159,9 +159,9 @@ namespace LotusECMLogger.Services
                 {
                     return (iso.ReadDtcs(mode), null);
                 }
-                // J2534Exception is not an IOException; an adapter failure must stay a note
+                // An adapter failure (J2534AdapterException is an IOException) must stay a note
                 // rather than fail the whole check (only PID 0x01 may do that).
-                catch (Exception ex) when (ex is IOException or J2534Exception)
+                catch (IOException ex)
                 {
                     return ([], ex.Message);
                 }

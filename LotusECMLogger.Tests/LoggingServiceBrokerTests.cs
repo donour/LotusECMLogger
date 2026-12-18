@@ -151,7 +151,7 @@ namespace LotusECMLogger.Tests
 
             logger.Start();
             Assert.True(data.Wait(2000));
-            adapter.Channels.Single().ReadError = new J2534Exception(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
+            adapter.Channels.Single().ReadError = new J2534AdapterException(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
 
             // The loop ends on its own: the lease goes back without anyone calling Stop.
             var deadline = Environment.TickCount64 + 2000;

@@ -1,4 +1,5 @@
 using LotusECMLogger.Services;
+using LotusECMLogger.Services.Broker;
 using SAE.J2534;
 
 namespace LotusECMLogger.Tests
@@ -61,7 +62,7 @@ namespace LotusECMLogger.Tests
                 .Return("ECM", OBDIIMode.ShowStoredDiagnosticTroubleCodes, Code("P0301"))
                 .Throw("ECM", OBDIIMode.ShowPendingDiagnosticTroubleCodes, new IOException("no service 0x07"))
                 .Throw("ECM", OBDIIMode.PermanentDiagnosticTroubleCodes,
-                    new J2534Exception(ResultCode.FAILED, "adapter failure"));
+                    new J2534AdapterException(ResultCode.FAILED, "adapter failure"));
 
             var result = DtcReadPlan.ReadCodes(reads.Read, includeTcu: false);
 

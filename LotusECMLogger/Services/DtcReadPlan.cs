@@ -61,9 +61,9 @@ namespace LotusECMLogger.Services
             {
                 return (read(ECUDefinition.ECM, mode, EcmTimeout), null);
             }
-            // J2534Exception is not an IOException; without it a transient adapter failure
-            // would escape the note and discard the engine codes already read.
-            catch (Exception ex) when (ex is IOException or J2534Exception)
+            // An adapter failure (J2534AdapterException is an IOException) must not escape the note
+            // and discard the engine codes already read.
+            catch (IOException ex)
             {
                 return ([], ex.Message);
             }

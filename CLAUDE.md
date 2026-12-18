@@ -16,8 +16,8 @@
 ### Technology Stack
 - **.NET 10** (`net10.0-windows7.0`, Windows Forms, x86 only because the J2534 DLLs are 32-bit)
 - **C# 14** (the SDK default) with nullable reference types enabled
-- **J2534-Sharp.Core** 2.0.4 for hardware communication; `Services/J2534Compat.cs` puts throw-on-error back over its
-  result-based API
+- **J2534-Sharp.Core** 2.0.4 for hardware communication; `Services/Broker/J2534SharpBackend` checks each of its results
+  and turns a failure into a `J2534AdapterException` (an `IOException`), so callers catch `IOException` alone
 - **Vortice.Direct2D1 / Vortice.DXGI** 3.8.3 for the Live Tuning tab's graphs (GDI+ fallback)
 - **System.Text.Json** for configuration management
 - **ISO 15765 (ISO-TP)**, **CCP 2.1** and raw CAN over CAN-bus
