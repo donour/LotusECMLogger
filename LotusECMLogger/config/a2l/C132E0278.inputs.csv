@@ -101,6 +101,7 @@ CAL_ign_comp_startup_ips_Y_maf_accumulated,maf_accumulated_since_start_raw,looku
 CAL_ign_comp_startup_manual_X_maf_accum,maf_accumulated_since_start_raw,lookup_2D_uint16_interpolated,15708,
 CAL_ign_comp_startup_tps_X_maf_accum,(maf_accumulated_since_start_raw >> 3) & 0xff,lookup_3D_uint8_interpolated,15718,
 CAL_ign_comp_startup_tps_Y_tps,tps_8bit,lookup_3D_uint8_interpolated,15718,
+CAL_ign_comp_tps_rate_X_tps_target_rate,tps_target_rate_peak_hold / 2 + 127,lookup_2D_uint8_interpolated,15825 15830 15838,"tps_rate_filtered_for_ign_comp is now tps_target_rate_peak_hold; bound by hand: the firmware truncates toward zero and passes 0 below -254 and 255 above 256, where the cursor clamps at the axis ends"
 CAL_ign_dwell_time_X_rpm,engine_speed_8bit,lookup_3D_uint8_interpolated,15658,
 CAL_ign_dwell_time_Y_ecu_voltage,(sensor_adc_ecu_voltage >> 2) & 0xff,lookup_3D_uint8_interpolated,15658,
 CAL_ign_knock_safe_X_engine_speed,engine_speed_8bit,lookup_3D_uint8_interpolated,15674,

@@ -1,7 +1,7 @@
 ﻿ASAP2_VERSION 1 61
 /*
  * Drafted by LotusECMLogger A2lGenerator v1 from the C132E0278 symbol catalog for C132E0278.
- * 278 axes have an InputQuantity from the reviewed <build>.inputs.csv; the rest have
+ * 279 axes have an InputQuantity from the reviewed <build>.inputs.csv; the rest have
  * NO_INPUT_QUANTITY. Bind more only after checking the lookup in the decompile
  * (scope, conditions, input transforms; CCP-client-plan.md section 5). Inputs are raw values, as the lookups compare them.
  * Maps are ROW_DIR: the first AXIS_DESCR is X, stored fastest, as the firmware reads lut[y * size_x + x].
@@ -279,6 +279,9 @@
     /end COMPU_METHOD
     /begin COMPU_METHOD CM_u8_factor_1_64 "u8_factor_1/64" RAT_FUNC "%12.4" "%"
       COEFFS 0 1 0 0 0 1.5625
+    /end COMPU_METHOD
+    /begin COMPU_METHOD CM_u8_factor_2_1023_254_1023 "u8_factor_2/1023-254/1023" RAT_FUNC "%12.4" "%"
+      COEFFS 0 1 24.8289345063539 0 0 0.195503421309873
     /end COMPU_METHOD
     /begin COMPU_METHOD CM_u8_flow_100mg_s "u8_flow_100mg/s" RAT_FUNC "%8.0" "mg/s"
       COEFFS 0 1 0 0 0 100
@@ -2710,11 +2713,11 @@
         AXIS_PTS_REF CAL_closedloop_o2_switch_threshold_X_rpm
       /end AXIS_DESCR
     /end CHARACTERISTIC
-    /begin AXIS_PTS CAL_ign_comp_tps_rate_X_tps_rate "Calibration: X-axis (tps rate) for the ignition compensation throttle position rate table (8-element array)." 0x4000AA32 NO_INPUT_QUANTITY RL_AXIS_UBYTE 0 CM_u8_factor_1_255 8 0 100
+    /begin AXIS_PTS CAL_ign_comp_tps_rate_X_tps_target_rate "Calibration: X-axis (tps rate) for the ignition compensation throttle position rate table (8-element array)." 0x4000AA32 V_CAL_ign_comp_tps_rate_X_tps_target_rate RL_AXIS_UBYTE 0 CM_u8_factor_2_1023_254_1023 8 -24.8289345063539 25.0244379276637
     /end AXIS_PTS
-    /begin CHARACTERISTIC CAL_ign_comp_tps_rate "Throttle-rate spark retard, subtracted zero-extended (deg = val/4). Was typed i8_angle_1/4deg." CURVE 0x4000AA3A RL_VALUE_UBYTE 0 CM_u8_angle_1_4deg 0 63.75
-      /begin AXIS_DESCR COM_AXIS NO_INPUT_QUANTITY CM_u8_factor_1_255 8 0 100
-        AXIS_PTS_REF CAL_ign_comp_tps_rate_X_tps_rate
+    /begin CHARACTERISTIC CAL_ign_comp_tps_rate "CAL_ign_comp_tps_rate is an 8-cell tip-in spark-retard table: each cell is unsigned ¼° of timing subtracted from the ignition advance target in ignition(), so larger values mean more retard and 0 means none. It's indexed by tps_target_rate_peak_hold," CURVE 0x4000AA3A RL_VALUE_UBYTE 0 CM_u8_angle_1_4deg 0 63.75
+      /begin AXIS_DESCR COM_AXIS V_CAL_ign_comp_tps_rate_X_tps_target_rate CM_u8_factor_2_1023_254_1023 8 -24.8289345063539 25.0244379276637
+        AXIS_PTS_REF CAL_ign_comp_tps_rate_X_tps_target_rate
       /end AXIS_DESCR
     /end CHARACTERISTIC
     /begin AXIS_PTS CAL_knock_sampling_window_X_rpm "Calibration: X-axis (rpm) for the knock sampling window table (RPM = val*125/4+500; 16-element array)." 0x4000AA42 engine_speed_8bit RL_AXIS_UBYTE 0 CM_u8_rspeed_125_4_500rpm 16 500 8468.75
@@ -6827,7 +6830,7 @@
     /begin MEASUREMENT fan_engine_bay_enable_delay "Engine-bay fan enable delay, counts up while coded (vs CAL_cooling_engine_bay_fan_enable_delay)." UWORD CM_u8_time_5ms 0 0 0 327675
       ECU_ADDRESS 0x400016AC
     /end MEASUREMENT
-    /begin MEASUREMENT tps_delta_rate "i16_factor_1/1023" SWORD CM_u16_factor_1_1023 0 0 -3203.12805474096 3203.0303030303
+    /begin MEASUREMENT tps_target_rate "i16_factor_1/1023" SWORD CM_u16_factor_1_1023 0 0 -3203.12805474096 3203.0303030303
       ECU_ADDRESS 0x400016AE
     /end MEASUREMENT
     /begin MEASUREMENT tps_rate_steadystate "Throttle position rate current (val/255)." SWORD CM_u16_factor_1_1023 0 0 -3203.12805474096 3203.0303030303
@@ -7322,13 +7325,13 @@
     /begin MEASUREMENT fuel_level_filtered_x40000 "Filtered fuel level x40000 (fuel_level_lookup_filtered)." ULONG NO_COMPU_METHOD 0 0 0 4294967295
       ECU_ADDRESS 0x4000182C
     /end MEASUREMENT
-    /begin MEASUREMENT coolant_temp_sensor_voltage "Coolant temperature sensor voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_coolant "Coolant temperature sensor voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001830
     /end MEASUREMENT
     /begin MEASUREMENT ac_evap_temp_voltage "A/C evaporative temperature voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001832
     /end MEASUREMENT
-    /begin MEASUREMENT sensor_adc_engine_air_voltage "Sensor ADC engine air voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_tmaf_temp "Sensor ADC engine air voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001834
     /end MEASUREMENT
     /begin MEASUREMENT coolant_temp "Coolant temperature (°C = val*5/8−40)." UBYTE CM_u8_temp_5_8_40c 0 0 -40 119.375
@@ -7340,7 +7343,7 @@
     /begin MEASUREMENT temp_engine_air "Temperature engine air (°C = val*5/8−40)." UBYTE CM_u8_temp_5_8_40c 0 0 -40 119.375
       ECU_ADDRESS 0x4000183A
     /end MEASUREMENT
-    /begin MEASUREMENT iat "Intake air temp (°C = val*5/8−40)." UWORD CM_u8_temp_5_8_40c 0 0 -40 40919.375
+    /begin MEASUREMENT obd_ii_iat "Intake air temp (°C = val*5/8−40)." UWORD CM_u8_temp_5_8_40c 0 0 -40 40919.375
       ECU_ADDRESS 0x4000183C
     /end MEASUREMENT
     /begin MEASUREMENT coolant_temp_raw "Coolant temperature (°C = val*5/8−40)." UWORD CM_u8_temp_5_8_40c 0 0 -40 40919.375
@@ -7349,7 +7352,7 @@
     /begin MEASUREMENT ac_evap_temp "A/C evaporator temperature (raw - 400)." SWORD NO_COMPU_METHOD 0 0 -32768 32767
       ECU_ADDRESS 0x40001840
     /end MEASUREMENT
-    /begin MEASUREMENT atmo_baro_sensor_voltage "Barometric pressure sensor voltage (ADC, 5 V = 1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_baro "Barometric pressure sensor voltage (ADC, 5 V = 1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001842
     /end MEASUREMENT
     /begin MEASUREMENT obd_ii_atmospheric_baro "OBD-II: atmospheric baro (mbar)." UWORD CM_i16_pressure_mbar 0 0 0 65535
@@ -7406,13 +7409,13 @@
     /begin MEASUREMENT o2_sensor6_heater_current_scaled "O2 sensor6 heater current scaled (mA)." UWORD CM_u16_current_mA 0 0 0 65535
       ECU_ADDRESS 0x40001864
     /end MEASUREMENT
-    /begin MEASUREMENT intake_air_sensor_voltage "Intake air sensor voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_airtemp_tmap "Intake air sensor voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001866
     /end MEASUREMENT
     /begin MEASUREMENT obd_ii_manifold_temp "OBD-II: manifold temperature (°C = val*5/8−40)." UBYTE CM_u8_temp_5_8_40c 0 0 -40 119.375
       ECU_ADDRESS 0x40001868
     /end MEASUREMENT
-    /begin MEASUREMENT chargecooler_temp_div_160 "Chargecooler temperature div 160." UWORD NO_COMPU_METHOD 0 0 0 65535
+    /begin MEASUREMENT tmap_temp_raw "Chargecooler temperature div 160." UWORD NO_COMPU_METHOD 0 0 0 65535
       ECU_ADDRESS 0x4000186A
     /end MEASUREMENT
     /begin MEASUREMENT sensor_aux1_lookup_unused "CAL_sensor_aux_unused[sensor_aux1_raw_unused >> 2]; written in adc_convert, read only via the logger channel descriptor table (0x000cea50). Input is never written in 0278, so this is constant. 0091 equivalent: fuel_pressure_unused. Was sensor_temp_un" UBYTE NO_COMPU_METHOD 0 0 0 255
@@ -7610,7 +7613,7 @@
     /begin MEASUREMENT trans_fluid_temp_raw "Transmission fluid temperature (°C = val*5/8−40)." UBYTE CM_u8_temp_5_8_40c 0 0 -40 119.375
       ECU_ADDRESS 0x400018F9
     /end MEASUREMENT
-    /begin MEASUREMENT trans_temp_voltage "Transmission temperature voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_trans_temp "Transmission temperature voltage (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x400018FA
     /end MEASUREMENT
     /begin MEASUREMENT ign_base_limited "ign_base clipped to ign_adv_max_low_gear; base for normal/startup modes (deg = val/4). Was ign_adv_target1." SWORD CM_u8_angle_1_4deg 0 0 -8192 8191.75
@@ -7697,7 +7700,7 @@
     /begin MEASUREMENT ign_mode "Ignition mode (enumerated state)." UBYTE NO_COMPU_METHOD 0 0 0 255
       ECU_ADDRESS 0x4000193F
     /end MEASUREMENT
-    /begin MEASUREMENT tps_rate_filtered_for_ign_comp "i16_factor_1/1023" SWORD CM_u16_factor_1_1023 0 0 -3203.12805474096 3203.0303030303
+    /begin MEASUREMENT tps_target_rate_peak_hold "i16_factor_1/1023" SWORD CM_u16_factor_1_1023 0 0 -3203.12805474096 3203.0303030303
       ECU_ADDRESS 0x40001940
     /end MEASUREMENT
     /begin MEASUREMENT tps_rate_ign_decay_tick_counter "u16_time_5ms" UWORD CM_u8_time_5ms 0 0 0 327675
@@ -8363,13 +8366,13 @@
     /begin MEASUREMENT ign_per_cyl_fire_enable "Per-cylinder spark enable bits (DFCO / cut patterns)." UBYTE NO_COMPU_METHOD 0 0 0 255
       ECU_ADDRESS 0x40001B7A
     /end MEASUREMENT
-    /begin MEASUREMENT sensor_adc_maf1 "Sensor ADC maf1 (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_maf "Sensor ADC maf1 (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001B88
     /end MEASUREMENT
     /begin MEASUREMENT obd_ii_maf_flow "OBD-II: MAF flow (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
       ECU_ADDRESS 0x40001B8A
     /end MEASUREMENT
-    /begin MEASUREMENT maf_flow "MAF flow (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
+    /begin MEASUREMENT maf_flow_unused "Unused, instantaneously MAF reading. This is not used for load calculations." UWORD CM_u16_flow_10mg_s 0 0 0 655350
       ECU_ADDRESS 0x40001B8C
     /end MEASUREMENT
     /begin MEASUREMENT engine_mass_flow_rate_from_map "Engine mass flow rate from MAP (mg/s = val*100)." UWORD CM_u8_flow_100mg_s 0 0 0 6553500
@@ -8390,7 +8393,7 @@
     /begin MEASUREMENT load_selected_raw "Load selected (mg/stroke)." ULONG CM_u8_load_mg_stroke 0 0 0 4294967295
       ECU_ADDRESS 0x40001B9C
     /end MEASUREMENT
-    /begin MEASUREMENT sensor_adc_maf2 "Sensor ADC maf2 (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
+    /begin MEASUREMENT sensor_adc_maf_last "Sensor ADC maf2 (V = val*5/1023)." UWORD CM_u16_voltage_5_1023v 0 0 0 320.307917888563
       ECU_ADDRESS 0x40001BA0
     /end MEASUREMENT
     /begin MEASUREMENT load_alphaN_learn_cell "Alpha-N trim learn cell: bit15 valid, bits0-14 rpm index (LEA index = val+40)." UWORD NO_COMPU_METHOD 0 0 0 65535
@@ -8417,7 +8420,7 @@
     /begin MEASUREMENT load_from_speed_density "Load from speed density (mg/stroke)." ULONG CM_u8_load_mg_stroke 0 0 0 4294967295
       ECU_ADDRESS 0x40001BB4
     /end MEASUREMENT
-    /begin MEASUREMENT maf_flow_difference "MAF flow difference (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
+    /begin MEASUREMENT maf_flow_delta_rate "MAF flow difference (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
       ECU_ADDRESS 0x40001BB8
     /end MEASUREMENT
     /begin MEASUREMENT load_computed_alphaN "Load computed alphaN (mg/stroke)." ULONG CM_u8_load_mg_stroke 0 0 0 4294967295
@@ -8486,7 +8489,7 @@
     /begin MEASUREMENT engine_speed_period_adj "Engine speed period adj (µs)." UWORD CM_u8_time_us 0 0 0 65535
       ECU_ADDRESS 0x40001BE0
     /end MEASUREMENT
-    /begin MEASUREMENT maf_flow_2 "MAF flow 2 (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
+    /begin MEASUREMENT obd_ii_maf_flow_last "MAF flow 2 (mg/s = val*10)." UWORD CM_u16_flow_10mg_s 0 0 0 655350
       ECU_ADDRESS 0x40001BE2
     /end MEASUREMENT
     /begin MEASUREMENT load_ref_charge "u8_load_4mg/stroke" UBYTE CM_u8_load_4mg_stroke 0 0 0 1020
@@ -16511,6 +16514,12 @@
     /begin COMPU_METHOD CM_V_CAL_ign_comp_startup_tps_X_maf_accum "raw input of CAL_ign_comp_startup_tps_X_maf_accum" FORM "%8.0" ""
       /begin FORMULA "(X1 >> 3) & 0xff" /end FORMULA
     /end COMPU_METHOD
+    /begin MEASUREMENT V_CAL_ign_comp_tps_rate_X_tps_target_rate "Input of CAL_ign_comp_tps_rate_X_tps_target_rate: tps_target_rate_peak_hold / 2 + 127" SLONG CM_V_CAL_ign_comp_tps_rate_X_tps_target_rate 0 0 -2147483648 2147483647
+      /begin VIRTUAL tps_target_rate_peak_hold /end VIRTUAL
+    /end MEASUREMENT
+    /begin COMPU_METHOD CM_V_CAL_ign_comp_tps_rate_X_tps_target_rate "raw input of CAL_ign_comp_tps_rate_X_tps_target_rate" FORM "%8.0" ""
+      /begin FORMULA "X1 / 2 + 127" /end FORMULA
+    /end COMPU_METHOD
     /begin MEASUREMENT V_CAL_ign_dwell_time_Y_ecu_voltage "Input of CAL_ign_dwell_time_Y_ecu_voltage: (sensor_adc_ecu_voltage >> 2) & 0xff" SLONG CM_V_CAL_ign_dwell_time_Y_ecu_voltage 0 0 -2147483648 2147483647
       /begin VIRTUAL sensor_adc_ecu_voltage /end VIRTUAL
     /end MEASUREMENT
@@ -17027,7 +17036,7 @@
         CAL_ign_comp_startup_tps_X_maf_accum
         CAL_ign_comp_startup_tps_Y_tps
         CAL_ign_comp_tps_rate
-        CAL_ign_comp_tps_rate_X_tps_rate
+        CAL_ign_comp_tps_rate_X_tps_target_rate
         CAL_ign_dwell_time
         CAL_ign_dwell_time_X_rpm
         CAL_ign_dwell_time_Y_ecu_voltage

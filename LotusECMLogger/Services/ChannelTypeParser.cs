@@ -77,8 +77,9 @@ namespace LotusECMLogger.Services
         private static readonly Regex OffsetOnlyRe =
             new(@"^(?<sz>[ui])(?<bits>8|16|32)_(?:raw)?(?<off>[+-]\d+)$", RegexOptions.Compiled);
 
+        // The offset may be a fraction, as the scale is: "2/1023-254/1023" (raw * 2/1023 - 254/1023).
         private static readonly Regex SpecRe =
-            new(@"^(?<num>\d+)?(?:/(?<den>\d+))?(?<off>[+-]\d+(?:\.\d+)?)?(?<unit>.*)$", RegexOptions.Compiled);
+            new(@"^(?<num>\d+)?(?:/(?<den>\d+))?(?:(?<off>[+-]\d+(?:\.\d+)?)(?:/(?<offden>\d+))?)?(?<unit>.*)$", RegexOptions.Compiled);
 
         // Offset after the unit, which may repeat after it: "rpm-32768" (raw - 32768 rpm),
         // "10mg/s-327680mg/s" (raw * 10 - 327680 mg/s). The offset is in the unit, as in "5/8-40c".
@@ -225,6 +226,8 @@ namespace LotusECMLogger.Services
                 num = m.Groups["num"].Success ? double.Parse(m.Groups["num"].Value, CultureInfo.InvariantCulture) : 1.0;
                 den = m.Groups["den"].Success ? double.Parse(m.Groups["den"].Value, CultureInfo.InvariantCulture) : 1.0;
                 offset = m.Groups["off"].Success ? double.Parse(m.Groups["off"].Value, CultureInfo.InvariantCulture) : 0.0;
+                if (m.Groups["offden"].Success && double.Parse(m.Groups["offden"].Value, CultureInfo.InvariantCulture) is var offDen and not 0)
+                    offset /= offDen;
                 unit = m.Groups["unit"].Value.Trim();
             }
 
@@ -232,10 +235,12 @@ namespace LotusECMLogger.Services
 
             // "factor" is a normalized 0..1 fraction whose denominator is the full-scale count
             // (e.g. u16_factor_1/1023). Express it as a percentage so full scale reads 100%, unless the
-            // type names its own unit (e.g. i16_factor_1/10pct is already scaled to percent).
+            // type names its own unit (e.g. i16_factor_1/10pct is already scaled to percent). The offset is a
+            // fraction too: u8_factor_2/1023-254/1023 reads (raw - 127) * 0.1955 %.
             if (qty == "factor" && unit.Length == 0)
             {
                 scale *= 100.0;
+                offset *= 100.0;
                 unit = "%";
             }
 

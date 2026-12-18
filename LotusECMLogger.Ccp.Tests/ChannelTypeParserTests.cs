@@ -20,6 +20,8 @@ public sealed class ChannelTypeParserTests
     [InlineData("u16_flow_10mg/s-327680mg/s", 2, false, 10, -327680, "mg/s")]
     // A fractional offset.
     [InlineData("u16_percent_1/20-1638.4", 2, false, 0.05, -1638.4, "%")]
+    // An offset written as a fraction, in a factor (both shown in percent): raw 127 reads 0.
+    [InlineData("u8_factor_2/1023-254/1023", 1, false, 200.0 / 1023, -25400.0 / 1023, "%")]
     // Quantities that used to be shown raw.
     [InlineData("u8_tempdelta_5/8c", 1, false, 0.625, 0, "°C")]
     [InlineData("u16_lambda_1/32768", 2, false, 1.0 / 32768, 0, "λ")]
