@@ -179,8 +179,6 @@ The T6 ECU contains a second processor, an HC08 that independently monitors the 
 
 ## Developer TODOs
 
-### Architecture
-- **J2534 session broker: done, not yet checked on a car.** `Services/Broker/J2534Broker` owns the one open device (one shared ISO 15765 channel, one shared raw CAN channel) and hands out leases, replacing the 19 per-operation `J2534Session.Open()` calls and the ten `IsLoggerActive` flags; see "Using Features Together" above and `J2534-session-broker-plan.md`. Outstanding: the car checks listed per phase in that plan, measurements on adapters other than the OpenPort 2.0, and device selection (Phase 8, see UI / UX).
 
 ### Stability
 - **`OBDLoggerControl.SafeUIInvoke` uses blocking `Invoke`.** The J2534 polling thread blocks until the UI thread has processed each batch, so any UI hitch costs sample rate directly. It also stalls the error path: `Logger_ExceptionOccurred` is raised on the logger thread and marshalled with `Invoke`, and its handler calls `Stop()`, which joins the very thread parked inside that `Invoke` — the UI freezes until the 2 s and 1 s join timeouts expire. Fix: `BeginInvoke`, or better, have the worker publish to a snapshot and let a UI timer render it at a fixed rate.
@@ -199,9 +197,7 @@ The T6 ECU contains a second processor, an HC08 that independently monitors the 
 - **Tab and button icons are not visible in the Visual Studio designer.** Icons are applied at runtime using Segoe MDL2 Assets glyph rendering (`GuiIcons.cs`), but the WinForms designer only executes `InitializeComponent()` and does not run post-constructor code. Fix: pre-render glyphs to PNG and store them as embedded resources in the project `.resx` file, then reference them via `Properties.Resources` in `InitializeComponent()` so the designer can read and re-serialize them.
 - **Nothing persists between runs.** `Properties/Settings.settings` is still an empty profile, so window size and position, the last-used OBD configuration, the high-speed preset, the ECU variant selection and the output directory all reset on every launch.
 - **No J2534 device selection.** `J2534SharpBackend` (the broker's only way to the hardware) uses the first installed driver and its first device, so anyone with two interfaces registered cannot choose between them. A missing driver is now reported as such. Fix: a device picker, remembered between runs (broker plan, Phase 8).
-- **No way to reach the logs from inside the app.** The active log path is shown as static text and there is no "Open log folder" action anywhere. One menu item.
 - **Most errors are reported through modal dialogs.** A `MessageBox` mid-drive or mid-pull blocks everything until someone reaches over to dismiss it. The Live Tuning tab's log and the CAN Monitor's status line already report inline; a shared status strip with a scrollback pane would suit the other tabs better.
-- **The in-app User Guide has no CAN Monitor page.** `HelpDialog` covers every other tab.
 
 ### Code Quality
 - **`T6eCodingDecoder` validation rules are incomplete.** Coding validation only covers a subset of models. Add validation rules for S2, Exige, and Emira variants.

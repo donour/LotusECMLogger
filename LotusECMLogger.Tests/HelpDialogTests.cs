@@ -17,6 +17,7 @@ public sealed class HelpDialogTests
         _ = content.Handle;
         var topics = All(tree.Nodes).ToList();
         Assert.Contains(topics, n => n.Name == "ccprecording");
+        Assert.Contains(topics, n => n.Name == "canmonitor");
 
         string overview = "LotusECMLogger - Overview";
         foreach (var topic in topics)

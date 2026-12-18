@@ -106,6 +106,7 @@ namespace LotusECMLogger
             ccp.Nodes.Add("ccpselftest", "Self-Test");
 
             features.Nodes.Add("snapshots", "Snapshots");
+            features.Nodes.Add("canmonitor", "CAN Monitor");
             features.Nodes.Add("flasher", "T6E Calibration Flasher");
             features.Nodes.Add("erasemodel", "Erase Model Info");
             features.Nodes.Add("crptools", "CRP Files (Unpack / Create)");
@@ -203,6 +204,9 @@ namespace LotusECMLogger
                 case "snapshots":
                     ShowSnapshotsHelp();
                     break;
+                case "canmonitor":
+                    ShowCanMonitorHelp();
+                    break;
                 case "flasher":
                     ShowFlasherHelp();
                     break;
@@ -282,6 +286,7 @@ namespace LotusECMLogger
             AddBulletPoint("ABS/ESP Diagnostics: Read fault codes, identification, and live internal state from the Bosch ESP8 ABS module; log all four wheel speeds at 100 Hz; and run the pump/valve routines used for brake bleeding.");
             AddBulletPoint("Live Tuning: Connect to the T6 ECU's calibration interface to read, check and write its memory, watch internal variables, and edit calibration tables live with the engine running - with a cursor showing where the ECU is reading each table, and recordings you can replay to see which cells were used.");
             AddBulletPoint("Snapshots: Download the T6 ECU's learned data, calibration and program flash to files over CCP, each checked against the ECU's own checksum.");
+            AddBulletPoint("CAN Monitor: Watch every frame on the CAN bus, as a scrolling log or one row per ID with its rate, filter by ID, and save what you captured to CSV. It only listens.");
             AddBulletPoint("T6E Calibration Flasher: Flash calibration files to the ECU (Tools menu).");
             AddBulletPoint("Erase Model Info: Clear stored model info after a firmware migration so the new firmware activates (Tools menu).");
             AddBulletPoint("CRP Files: Unpack a .CRP flash container to inspect or extract its contents, or build one from calibration and firmware files (Tools menu).");
@@ -319,6 +324,7 @@ namespace LotusECMLogger
             AddBulletPoint("Snapshots - Download the ECU's flash (learned data, calibration, program) to files over CCP");
             AddBulletPoint("Live Tuning - The T6 ECU's calibration interface: memory, variables, a table editor with live sync to the ECU, and recording and replay of tuning sessions");
             AddBulletPoint("ABS - Diagnostics for the ABS/ESP module, which is a separate computer from the engine ECU with its own fault memory (Evora; see the ABS/ESP Diagnostics topic)");
+            AddBulletPoint("CAN Monitor - A passive view of the raw CAN traffic at the OBD-II port, with an ID filter and CSV export");
 
             AddSubheading("Output Files:");
             AddParagraph("All loggers write their output beneath a single folder: Documents\\LotusECMLogger. OBD-II logs are named LiveData_<timestamp>.csv, high-speed logs HighSpeed_<timestamp>.csv and ABS telemetry logs ABS_Telemetry_<timestamp>.csv. Snapshots default to the same folder. The Live Tuning tab saves a backup before every write in the ccp-backups subfolder, and tuning recordings in the recordings subfolder. The folder is created automatically the first time a log is written.");
@@ -921,6 +927,51 @@ namespace LotusECMLogger
             AddBulletPoint("These routines have been implemented from firmware documentation. Verify the pedal is firm and the brakes behave normally before driving the car anywhere.");
             AddBulletPoint("If the pedal is soft after a bleed, repeat the sequence. Air in the ABS modulator often takes more than one cycle to clear completely.");
             AddBulletPoint("If you are unsure about any part of this procedure, have the brakes bled by a qualified technician. Brakes are not a system to experiment on.");
+        }
+
+        private void ShowCanMonitorHelp()
+        {
+            AddHeading("CAN Monitor");
+
+            AddParagraph("The CAN Monitor tab shows the raw frames on the CAN bus at the OBD-II port, with both 11-bit (standard) and 29-bit (extended) IDs. It only listens: it sends no requests and no frames of its own, so it is safe to run with the engine running or while driving. Use it to see which modules are talking and how often, to find a broadcast before decoding it, or to check that the bus is alive when another feature gets no answer.");
+
+            AddSubheading("How to Use:");
+            AddParagraph("1. Switch the ignition on. Most modules stay silent with it off.");
+            AddParagraph("2. Click 'Start'. The status line shows the capture rate in frames per second and how many frames and IDs have been seen.");
+            AddParagraph("3. Narrow the view with the arbitration ID filter if you need to, and switch between the per-ID table and the frame log.");
+            AddParagraph("4. Click 'Stop' when finished. The captured frames stay on screen until you click 'Clear', so you can still filter them and save them.");
+
+            AddSubheading("One Row per ID:");
+            AddParagraph("With 'One row per ID' ticked (the default), each arbitration ID has a single row that updates in place:");
+            AddBulletPoint("ID and Type: the ID in hex, and Std (11-bit) or Ext (29-bit).");
+            AddBulletPoint("DLC and Data: the length and bytes of the latest frame with that ID.");
+            AddBulletPoint("Count: how many frames with that ID have arrived.");
+            AddBulletPoint("Period (ms): the mean time between its frames. A broadcast at 100 Hz shows about 10.0.");
+            AddBulletPoint("Last (s): when the latest frame arrived. A value that stops advancing means the module has gone quiet.");
+
+            AddSubheading("Frame Log:");
+            AddParagraph("Untick 'One row per ID' for a scrolling log of individual frames: time, ID, type, length and data. 'Auto-scroll' keeps the newest frame in view; untick it to read back through the log while capture continues. The log keeps the most recent 500,000 frames and drops the oldest when it is full. The per-ID counts are not affected by this limit.");
+            AddParagraph("Times are seconds since 'Start', taken from the adapter's own clock, so the spacing between frames is accurate even when the PC is busy.");
+
+            AddSubheading("Arbitration ID Filter:");
+            AddParagraph("Type hex IDs and ranges separated by commas or spaces. Prefix one with ! to hide it. The filter applies to frames already captured as well as new ones, and to both views and the CSV export. Leave it empty to show everything.");
+            AddBulletPoint("7E8 - only ID 0x7E8.");
+            AddBulletPoint("7E0-7EF - the OBD-II request and reply IDs.");
+            AddBulletPoint("!0A2 !0A4 - everything except those two IDs.");
+            AddBulletPoint("700-7FF, !7DF - a range with one ID removed.");
+            AddParagraph("The filter matches the ID number, whether it arrived as 11-bit or 29-bit. If the box turns pink, a term is not a valid hex ID or range; the status line names it, and the previous filter stays in effect until you correct it.");
+
+            AddSubheading("Other Controls:");
+            AddBulletPoint("Pause display: freezes the view so you can read it. Capture continues in the background, and the view catches up when you untick it.");
+            AddBulletPoint("Clear: empties the log and the per-ID table. A running capture carries on.");
+            AddBulletPoint("Save CSV...: writes the individual frames that pass the filter, even when the per-ID table is showing, with the columns time_ms, id, extended, dlc and data. You choose where the file goes.");
+
+            AddSubheading("Notes:");
+            AddBulletPoint("The monitor needs the whole adapter. It cannot start while another feature is using it, and the status line says what is in the way. While it runs, the other features' adapter buttons are greyed out.");
+            AddBulletPoint("It sees only the bus wired to the OBD-II port. Traffic on a car's other CAN buses does not appear.");
+            AddBulletPoint("Each Start begins its times at zero again. Click 'Clear' before a new capture if you will save it or compare periods, so two captures are not mixed.");
+            AddBulletPoint("A 'dropped' count in the status line means frames arrived faster than the display could take them in; those frames are missing from the log and the CSV.");
+            AddBulletPoint("If the monitor stops on its own, the status line turns red with the reason: the adapter or its connection was lost.");
         }
 
         private void ShowSnapshotsHelp()
