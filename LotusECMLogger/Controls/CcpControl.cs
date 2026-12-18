@@ -47,7 +47,6 @@ namespace LotusECMLogger.Controls
         private readonly Button logToggle = new() { Dock = DockStyle.Left, AutoSize = true, FlatStyle = FlatStyle.Flat };
         private readonly Label lastLogLabel = new() { Dock = DockStyle.Fill, AutoEllipsis = true, TextAlign = ContentAlignment.MiddleLeft, ForeColor = SystemColors.GrayText };
         private bool logExpanded;
-        private int expandedHeaderHeight;
 
         /// <summary>Design-time constructor: lays out the control and opens nothing.</summary>
         public CcpControl()
@@ -85,6 +84,9 @@ namespace LotusECMLogger.Controls
             subTabs.TabPages.Insert(1, tuningPage);
             // The info list keeps its height, so the header can shrink and grow without anchoring drift.
             infoListView.Anchor = AnchorStyles.Top | AnchorStyles.Left | AnchorStyles.Right;
+            // The value column fills the list, so a narrow window puts no horizontal scroll bar over the rows.
+            infoListView.Resize += (_, _) =>
+                infoListView.Columns[1].Width = Math.Max(8 * Font.Height, infoListView.ClientSize.Width - infoListView.Columns[0].Width);
             logToggle.FlatAppearance.BorderSize = 0;
             logToggle.Click += (_, _) => { logExpanded = !logExpanded; ApplyPageLayout(); };
             logStrip.Controls.Add(lastLogLabel);
@@ -92,6 +94,8 @@ namespace LotusECMLogger.Controls
             Controls.Add(logStrip);
             Controls.SetChildIndex(logStrip, Controls.GetChildIndex(logTextBox)); // docked just above the log
             subTabs.SelectedIndexChanged += (_, _) => ApplyPageLayout();
+            Resize += (_, _) => ApplyPageLayout();
+            memoryPage.AutoScroll = true;
             ConfirmWrite = text => MessageBox.Show(this, text, "Write calibration RAM", MessageBoxButtons.YesNo,
                 MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) == DialogResult.Yes;
             ShowInfo();
@@ -657,21 +661,58 @@ namespace LotusECMLogger.Controls
         }
 
         /// <summary>
-        /// The Calibration page gets the room: the header shrinks to its button row and the log to a one-line strip
-        /// (which opens the full log). Every other page has the full header and log.
+        /// Shares the height between the header, the sub-tabs and the log. The sub-tab pages come first: each keeps
+        /// <see cref="PageLines"/> lines. The Calibration page gets the most room: the header shrinks to its button row
+        /// and the log to a one-line strip (which opens the full log). Every other page has the header and log, which
+        /// shrink as the window does: the note goes first, then the log and the info list share what is left, and the
+        /// info list goes when it would be shorter than three lines. The Memory page scrolls, both ways, rather than
+        /// squeeze the hex view or cut off its buttons.
         /// </summary>
         private void ApplyPageLayout()
         {
             bool compact = subTabs.SelectedTab?.Name == "tuningPage";
+            int line = Font.Height, gap = line / 2;
+            int buttonsBottom = connectButton.Bottom + connectButton.Top / 2;
+            int noteBottom = noteLabel.Bottom + 1;
+            int infoPreferred = 9 * line, infoMin = 3 * line + 8, logPreferred = 7 * line, logMin = 2 * line + 6;
+            int tabChrome = subTabs.Height - subTabs.DisplayRectangle.Height;
+            int room = ClientSize.Height - (tabChrome + PageLines * line) - buttonsBottom;
+
             SuspendLayout();
-            if (compact && infoListView.Visible) expandedHeaderHeight = connectionPanel.Height;
-            noteLabel.Visible = infoListView.Visible = !compact;
-            connectionPanel.Height = compact ? connectButton.Bottom + connectButton.Top / 2 : Math.Max(expandedHeaderHeight, connectionPanel.Height);
+            bool note = false, info = false;
+            int infoHeight = 0, logHeight;
+            if (compact)
+            {
+                logHeight = Math.Clamp(room - logStrip.Height, logMin, logPreferred);
+            }
+            else
+            {
+                note = room - (noteBottom - buttonsBottom) >= infoPreferred + gap + logPreferred;
+                if (note) room -= noteBottom - buttonsBottom;
+                info = room >= infoMin + gap + logMin;
+                if (info)
+                {
+                    int both = Math.Min(room, infoPreferred + gap + logPreferred) - gap;
+                    infoHeight = Math.Clamp(both * infoPreferred / (infoPreferred + logPreferred), infoMin, both - logMin);
+                    logHeight = both - infoHeight;
+                }
+                else logHeight = Math.Clamp(room, logMin, logPreferred);
+            }
+            noteLabel.Visible = note;
+            infoListView.Visible = info;
+            if (info) infoListView.SetBounds(infoListView.Left, note ? noteBottom : buttonsBottom, infoListView.Width, infoHeight);
+            connectionPanel.Height = info ? infoListView.Bottom + gap : note ? noteBottom : buttonsBottom;
             logStrip.Visible = compact;
             logTextBox.Visible = !compact || logExpanded;
+            logTextBox.Height = logHeight;
             logToggle.Text = logExpanded ? "\u25BE Log" : "\u25B8 Log";
+            int widest = memoryPanel.Controls.Cast<Control>().Concat(writePanel.Controls.Cast<Control>()).Max(c => c.Right);
+            memoryPage.AutoScrollMinSize = new Size(widest + line, memoryPanel.Height + writePanel.Height + 6 * line);
             ResumeLayout(true);
         }
+
+        /// <summary>The lines of height every sub-tab page keeps, before the header and log get any.</summary>
+        private const int PageLines = 10;
 
         public void Log(string message)
         {

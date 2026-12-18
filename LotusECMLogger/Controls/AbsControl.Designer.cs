@@ -383,9 +383,9 @@ namespace LotusECMLogger.Controls
             actuationListView.Dock = DockStyle.Fill;
             actuationListView.FullRowSelect = true;
             actuationListView.GridLines = true;
-            actuationListView.Location = new Point(3, 95);
+            actuationListView.Location = new Point(3, 129);
             actuationListView.Name = "actuationListView";
-            actuationListView.Size = new Size(886, 339);
+            actuationListView.Size = new Size(886, 305);
             actuationListView.TabIndex = 1;
             actuationListView.UseCompatibleStateImageBehavior = false;
             actuationListView.View = View.Details;
@@ -418,7 +418,7 @@ namespace LotusECMLogger.Controls
             actuationPanel.Dock = DockStyle.Top;
             actuationPanel.Location = new Point(3, 3);
             actuationPanel.Name = "actuationPanel";
-            actuationPanel.Size = new Size(886, 92);
+            actuationPanel.Size = new Size(886, 126);
             actuationPanel.TabIndex = 0;
             //
             // routineComboBox
@@ -451,9 +451,9 @@ namespace LotusECMLogger.Controls
             //
             // checkPreconditionsButton
             //
-            checkPreconditionsButton.Location = new Point(455, 31);
+            checkPreconditionsButton.Location = new Point(9, 64);
             checkPreconditionsButton.Name = "checkPreconditionsButton";
-            checkPreconditionsButton.Size = new Size(140, 30);
+            checkPreconditionsButton.Size = new Size(150, 30);
             checkPreconditionsButton.TabIndex = 4;
             checkPreconditionsButton.Text = "Check Preconditions";
             checkPreconditionsButton.UseVisualStyleBackColor = true;
@@ -461,7 +461,7 @@ namespace LotusECMLogger.Controls
             //
             // runRoutineButton
             //
-            runRoutineButton.Location = new Point(601, 31);
+            runRoutineButton.Location = new Point(165, 64);
             runRoutineButton.Name = "runRoutineButton";
             runRoutineButton.Size = new Size(100, 30);
             runRoutineButton.TabIndex = 5;
@@ -472,7 +472,7 @@ namespace LotusECMLogger.Controls
             // stopRoutineButton
             //
             stopRoutineButton.Enabled = false;
-            stopRoutineButton.Location = new Point(707, 31);
+            stopRoutineButton.Location = new Point(271, 64);
             stopRoutineButton.Name = "stopRoutineButton";
             stopRoutineButton.Size = new Size(100, 30);
             stopRoutineButton.TabIndex = 6;
@@ -492,7 +492,7 @@ namespace LotusECMLogger.Controls
             // actuationProgressLabel
             //
             actuationProgressLabel.AutoSize = true;
-            actuationProgressLabel.Location = new Point(9, 66);
+            actuationProgressLabel.Location = new Point(9, 100);
             actuationProgressLabel.Name = "actuationProgressLabel";
             actuationProgressLabel.Size = new Size(0, 15);
             actuationProgressLabel.TabIndex = 7;

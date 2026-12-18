@@ -36,13 +36,35 @@ namespace LotusECMLogger.Controls
         private void ConfigureLayoutBehavior()
         {
             editorSplitContainer.Panel1MinSize = 220;
-            editorSplitContainer.Panel2MinSize = 420;
+            // Both sides must fit the smallest window, or the split container stops laying out its panels.
+            editorSplitContainer.Panel2MinSize = 340;
 
             EnableDoubleBuffering(requestsDataGridView);
             EnableDoubleBuffering(editorLayout);
             EnableDoubleBuffering(metadataLayout);
             EnableDoubleBuffering(requestEditorLayout);
             EnableDoubleBuffering(editorSplitContainer);
+            AutoScroll = true;
+        }
+
+        /// <summary>
+        /// The rows are docked, so the editor scrolls only past a minimum height: the fixed rows plus a request list
+        /// with its header and four rows. A shorter window scrolls to the list instead of squeezing it away.
+        /// </summary>
+        protected override void OnLayout(LayoutEventArgs e)
+        {
+            var grid = requestsDataGridView;
+            int gridMin = grid.ColumnHeadersHeight + 4 * grid.RowTemplate.Height + 2 * SystemInformation.BorderSize.Height + 4;
+            int groupChrome = requestsGroupBox.Height - requestsGroupBox.DisplayRectangle.Height;
+            int requests = requestsGroupBox.Margin.Vertical + groupChrome + requestsLayout.Padding.Vertical
+                + (int)(requestsLayout.RowStyles[0].Height + requestsLayout.RowStyles[2].Height) + grid.Margin.Vertical + gridMin;
+            int split = (int)requestEditorLayout.RowStyles[0].Height + requestEditorLayout.Padding.Vertical + requests;
+            int minimum = editorLayout.Padding.Vertical + topButtonPanel.Height + topButtonPanel.Margin.Vertical
+                + (int)editorLayout.RowStyles[1].Height + editorSplitContainer.Margin.Vertical + split;
+            int width = editorLayout.Padding.Horizontal + editorSplitContainer.Margin.Horizontal
+                + editorSplitContainer.Panel1MinSize + editorSplitContainer.SplitterWidth + editorSplitContainer.Panel2MinSize;
+            if (AutoScrollMinSize != new Size(width, minimum)) AutoScrollMinSize = new Size(width, minimum);
+            base.OnLayout(e);
         }
 
         protected override void OnHandleCreated(EventArgs e)
