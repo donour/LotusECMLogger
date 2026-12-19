@@ -1,5 +1,6 @@
 using LotusECMLogger.Services;
 using LotusECMLogger.Services.Broker;
+using LotusECMLogger.Services.Logging;
 using LotusECMLogger.Tests.Fakes;
 using SAE.J2534;
 
@@ -159,6 +160,32 @@ namespace LotusECMLogger.Tests
             Assert.Empty(broker.State.Leases);
             lock (errors) Assert.Contains(errors, e => e.Message.Contains("unplugged"));
             logger.Dispose();
+        }
+
+        [Fact]
+        public void AStalledCsvWriter_DropsAndCountsRowsPastTheQueueLimit()
+        {
+            var adapter = new FakeJ2534Backend();
+            adapter.Reply(ECUDefinition.ECM, Rpm, [0x41, 0x0C, 0x1A, 0xF8]);
+            using var broker = new J2534Broker(adapter);
+            var (logger, _, _) = CreateLogger(broker);
+            using var sink = new StallingSink();
+            logger.WrapSink = inner => { sink.Inner = inner; return sink; };
+
+            logger.Start();
+            Assert.True(SpinWait.SpinUntil(() => logger.DroppedRows > 0, 20_000), "no row was dropped");
+
+            // The loop goes on polling through the stall: end it from the adapter's side, so that no row is refused
+            // because logging stopped rather than because the queue was full.
+            long dropped = logger.DroppedRows;
+            Assert.True(SpinWait.SpinUntil(() => logger.DroppedRows > dropped, 5_000), "the polling loop stalled");
+            adapter.Channels.Single().ReadError = new J2534AdapterException(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
+            Assert.True(SpinWait.SpinUntil(() => broker.State.Leases.Count == 0, 5_000), "the polling loop did not end");
+
+            sink.Resume();
+            logger.Dispose();
+            // The one the writer was stuck on and a full queue.
+            Assert.Equal(J2534LoggingService.MaxQueuedRows + 1, sink.Rows);
         }
     }
 }

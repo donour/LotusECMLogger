@@ -388,7 +388,7 @@ namespace LotusECMLogger
             AddParagraph("The Logging Config page creates and edits configuration files: add and remove ECUs, set each ECU's CAN request and response IDs, and build its list of Mode 01 or Mode 22 requests with names, categories, units and PIDs. Configurations are saved as JSON and appear in the Logger's 'Config' dropdown without restarting the application.");
 
             AddSubheading("Output Files:");
-            AddParagraph("Log files are automatically saved to the Documents\\LotusECMLogger folder with timestamps in the filename (e.g., LiveData_20250210_143022.csv). These CSV files can be opened in Excel, Google Sheets, or specialized data analysis tools.");
+            AddParagraph("Log files are automatically saved to the Documents\\LotusECMLogger folder with timestamps in the filename (e.g., LiveData_20250210_143022.csv). These CSV files can be opened in Excel, Google Sheets, or specialized data analysis tools. A red 'Dropped rows' count above the file name means the disk could not keep up and the log is missing that many rows; use a faster or local drive (avoid network/synced folders).");
 
             AddSubheading("Supported Parameters:");
             AddBulletPoint("Standard OBD-II Mode 01: Engine RPM, vehicle speed, coolant temperature, intake air temperature, throttle position, fuel trim values, oxygen sensor data, and more.");

@@ -1,6 +1,7 @@
 using SAE.J2534;
 using LotusECMLogger.Services;
 using LotusECMLogger.Services.Broker;
+using LotusECMLogger.Services.Logging;
 using System.Collections.Concurrent;
 using System.ComponentModel;
 using System.Runtime.InteropServices;
@@ -84,6 +85,10 @@ namespace LotusECMLogger.Controls
         /// <summary>Names each run's log file. Replaceable so UI tests stay out of the user's Documents.</summary>
         [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
         internal Func<string> NextLogPath { get; set; } = () => LoggerPaths.TimestampedCsvPath("LiveData");
+
+        /// <summary>Wraps each run's CSV sink; see <see cref="J2534LoggingService.WrapSink"/>.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal Func<ISampleSink, ISampleSink> WrapSink { get; set; } = sink => sink;
 
         public OBDLoggerControl() : this(null) { }
 
@@ -176,13 +181,14 @@ namespace LotusECMLogger.Controls
             try
             {
                 ResetLiveDataView();
+                ShowDroppedRows(0);
                 IsLogging = true;
                 var outfn = NextLogPath();
                 // The callbacks name the run they come from: they are queued to the UI thread, so one can arrive
                 // after its run was stopped, or even after the next one started.
                 J2534LoggingService? run = null;
                 run = new J2534LoggingService(outfn, data => Logger_DataLogged(run, data),
-                    ex => Logger_ExceptionOccurred(run, ex), config, broker);
+                    ex => Logger_ExceptionOccurred(run, ex), config, broker) { WrapSink = WrapSink };
                 logger = run;
                 run.Start();
                 currentLogfileName.Text = outfn;
@@ -211,11 +217,23 @@ namespace LotusECMLogger.Controls
             // Dispose rather than just Stop, so each run releases its worker-thread resources
             // instead of abandoning them until the control itself is torn down. Dispose calls
             // Stop internally and is safe to call more than once.
-            logger?.Dispose();
+            if (logger is { } stopped)
+            {
+                stopped.Dispose();
+                // Left on screen until the next run starts: the log just closed has gaps.
+                ShowDroppedRows(stopped.DroppedRows);
+            }
             logger = null;
             IsLogging = false;
             currentLogfileName.Text = "No Log File";
             SetThreadExecutionState(ES_CONTINUOUS);
+        }
+
+        /// <summary>Warns that the log is missing rows because the disk fell behind. Hidden while there are none.</summary>
+        private void ShowDroppedRows(long dropped)
+        {
+            droppedRowsLabel.Text = $"Dropped rows: {dropped}";
+            droppedRowsLabel.Visible = dropped > 0;
         }
 
         // Queues an action to the UI thread, silently dropping it if the control is disposed or the window
@@ -296,6 +314,7 @@ namespace LotusECMLogger.Controls
                 }
             }
             liveDataView.EndUpdate();
+            ShowDroppedRows(logger?.DroppedRows ?? 0);
         }
 
         /// <summary>

@@ -59,7 +59,8 @@ The OBD-II logger:
 - Holds the adapter on a DeviceExclusive broker lease while it logs, and drives its own ISO 15765 channel
 - Background thread sends requests in batches of five and drains replies with zero-timeout reads; the owner wants this
   busy-wait loop kept as it is
-- A second thread writes the CSV through `DiscoveringSampleSink`
+- A second thread writes the CSV through `DiscoveringSampleSink`, from a bounded queue: rows past it are dropped and
+  counted (`DroppedRows`, shown in red on the tab), never waited for
 - Polls every ECU in a `MultiECUConfiguration`, prefixing reading names with the ECU when there is more than one
 - Passes data and errors to `OBDLoggerControl` through callbacks
 

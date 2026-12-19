@@ -41,6 +41,7 @@ namespace LotusECMLogger.Controls
             startLoggerButton = new Button();
             stopLoggerButton = new Button();
             currentLogfileName = new Label();
+            droppedRowsLabel = new Label();
             liveDataView = new ListView();
             loggerControlPanel.SuspendLayout();
             SuspendLayout();
@@ -52,6 +53,7 @@ namespace LotusECMLogger.Controls
             loggerControlPanel.Controls.Add(startLoggerButton);
             loggerControlPanel.Controls.Add(stopLoggerButton);
             loggerControlPanel.Controls.Add(currentLogfileName);
+            loggerControlPanel.Controls.Add(droppedRowsLabel);
             loggerControlPanel.Dock = DockStyle.Top;
             loggerControlPanel.Location = new Point(0, 0);
             loggerControlPanel.Margin = new Padding(4, 4, 4, 4);
@@ -91,6 +93,18 @@ namespace LotusECMLogger.Controls
             currentLogfileName.Size = new Size(102, 25);
             currentLogfileName.TabIndex = 2;
             currentLogfileName.Text = "No Log File";
+            //
+            // droppedRowsLabel
+            //
+            droppedRowsLabel.AutoSize = true;
+            droppedRowsLabel.ForeColor = Color.Red;
+            droppedRowsLabel.Location = new Point(319, 8);
+            droppedRowsLabel.Margin = new Padding(4, 0, 4, 0);
+            droppedRowsLabel.Name = "droppedRowsLabel";
+            droppedRowsLabel.Size = new Size(140, 25);
+            droppedRowsLabel.TabIndex = 5;
+            droppedRowsLabel.Text = "Dropped rows: 0";
+            droppedRowsLabel.Visible = false;
             //
             // obdConfigLabel
             //
@@ -148,6 +162,7 @@ namespace LotusECMLogger.Controls
         private Button startLoggerButton;
         private Button stopLoggerButton;
         private Label currentLogfileName;
+        private Label droppedRowsLabel;
         private Label obdConfigLabel;
         private ComboBox obdConfigComboBox;
         private ListView liveDataView;

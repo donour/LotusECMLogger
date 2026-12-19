@@ -40,7 +40,21 @@ namespace LotusECMLogger.Services
         /// stop signal and its wake-up in one, so there is no separate flag or wait handle that
         /// shutdown could dispose out from under a thread still parked on it.
         /// </summary>
-        private readonly BlockingCollection<(DateTime Timestamp, List<LiveDataReading> Readings)> csvWriteQueue = new();
+        private readonly BlockingCollection<(DateTime Timestamp, List<LiveDataReading> Readings)> csvWriteQueue = new(MaxQueuedRows);
+
+        /// <summary>
+        /// How many rows may wait for the CSV writer. Bounded so a disk stall can't grow memory without limit; beyond
+        /// this rows are dropped (counted) rather than stalling the polling loop.
+        /// </summary>
+        internal const int MaxQueuedRows = 1024;
+
+        private long droppedRows;
+
+        /// <summary>Rows missing from the CSV because the writer fell behind (a disk stall). 0 in normal operation.</summary>
+        public long DroppedRows => Interlocked.Read(ref droppedRows);
+
+        /// <summary>Wraps the CSV sink. Replaceable so tests can make the log stall, as a busy disk does.</summary>
+        internal Func<ISampleSink, ISampleSink> WrapSink { get; set; } = sink => sink;
 
         /// <summary>
         /// Set once both workers have provably exited. Guards the disposal of everything they touch.
@@ -242,8 +256,8 @@ namespace LotusECMLogger.Services
                 // Which readings a response yields depends on the PIDs the ECU actually answers, and
                 // one PID can produce several — so the columns are discovered from the opening rows
                 // rather than derived from the request configuration.
-                using var sink = new DiscoveringSampleSink(
-                    outputFilename, new SampleLogHeader("Lotus Live Data Log", DescribeConfiguration()));
+                using ISampleSink sink = WrapSink(new DiscoveringSampleSink(
+                    outputFilename, new SampleLogHeader("Lotus Live Data Log", DescribeConfiguration())));
 
                 // Blocks until a batch arrives, and ends only once CompleteAdding() has been called
                 // AND the queue is empty — so rows already queued at shutdown are still written.
@@ -333,7 +347,8 @@ namespace LotusECMLogger.Services
         }
 
         /// <summary>
-        /// Queue data for background CSV writing (non-blocking operation)
+        /// Queue data for background CSV writing (non-blocking operation). When the queue is full the row is dropped
+        /// and counted in <see cref="DroppedRows"/>.
         /// </summary>
         /// <param name="timestamp">When the ECU answered</param>
         /// <param name="readings">Data to write to CSV</param>
@@ -342,11 +357,12 @@ namespace LotusECMLogger.Services
             try
             {
                 // Create a copy to avoid shared memory issues between threads
-                csvWriteQueue.Add((timestamp, new List<LiveDataReading>(readings)));
+                if (!csvWriteQueue.TryAdd((timestamp, new List<LiveDataReading>(readings))))
+                    Interlocked.Increment(ref droppedRows);
             }
             catch (InvalidOperationException)
             {
-                // Stop() called CompleteAdding() between this loop's cancellation check and the Add.
+                // Stop() called CompleteAdding() between this loop's cancellation check and the TryAdd.
                 // The batch is dropped deliberately rather than reopening a queue already draining.
             }
         }
