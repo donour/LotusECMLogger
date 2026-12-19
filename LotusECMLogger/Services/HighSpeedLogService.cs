@@ -51,6 +51,9 @@ namespace LotusECMLogger.Services
         private bool _isLogging;
         private long _droppedFrames;
 
+        /// <summary>Wraps each session's CSV sink. Replaceable so tests can make the log fail, as a full disk does.</summary>
+        internal Func<ISampleSink, ISampleSink> WrapSink { get; set; } = sink => sink;
+
         /// <param name="host">The shared CCP session; not disposed by this service.</param>
         /// <param name="ownerName">Names this logger's DAQ lists in the session's allocation view.</param>
         public HighSpeedLogService(CcpSessionHost host, string ownerName = DefaultOwnerName) : this(host, ownsHost: false, ownerName) { }
@@ -86,7 +89,7 @@ namespace LotusECMLogger.Services
 
         /// <summary>
         /// Frames dropped because a consumer fell behind (CSV writer or a full session stream), e.g. a
-        /// sustained disk stall. 0 in normal operation.
+        /// sustained disk stall, or because they match no planned frame. 0 in normal operation.
         /// </summary>
         public long DroppedFrames
         {
@@ -152,7 +155,7 @@ namespace LotusECMLogger.Services
                 ISampleSink? sink = null;
                 try
                 {
-                    sink = CreateSink(csvFilePath, channels, columnNames, pollAemWideband, notes ?? []);
+                    sink = WrapSink(CreateSink(csvFilePath, channels, columnNames, pollAemWideband, notes ?? []));
                     var session = new Session(plan, sink, pollAemWideband);
                     Interlocked.Exchange(ref _droppedFrames, 0);
                     _latest.Clear();
@@ -237,10 +240,15 @@ namespace LotusECMLogger.Services
                 var pumps = new List<Task> { PumpAsync(daq.Stream.Reader, s => new WorkItem(s, null), session.Queue.Writer, ct) };
                 if (session.Aem is { } aem) pumps.Add(PumpAsync(aem.Samples, s => new WorkItem(null, s), session.Queue.Writer, ct));
                 var writer = WriteAsync(session);
-                // The streams end when logging stops (or the transport faults, which surfaces here).
-                try { await Task.WhenAll(pumps).ConfigureAwait(false); }
-                finally { session.Queue.Writer.TryComplete(); }
-                await writer.ConfigureAwait(false);
+                // The streams end when logging stops, or the transport faults. The writer ends first only if it
+                // failed (a full disk): without watching it too, the pumps would stream on into a dead log.
+                try { await (await Task.WhenAny(writer, Task.WhenAll(pumps)).ConfigureAwait(false)).ConfigureAwait(false); }
+                finally
+                {
+                    // Always let the writer finish what is queued: StopAsync closes the sink once this method ends.
+                    session.Queue.Writer.TryComplete();
+                    await writer.ConfigureAwait(false);
+                }
             }
             catch (OperationCanceledException) when (ct.IsCancellationRequested) { }
             catch (Exception ex)
@@ -276,8 +284,12 @@ namespace LotusECMLogger.Services
 
         private void WriteDaq(Session session, in CcpDaqSample sample, HardwareClock clock)
         {
+            if (FindFrame(session.Plan, sample) is not { } frame)
+            {
+                Interlocked.Increment(ref _droppedFrames);
+                return;
+            }
             var (timestamp, elapsedUs) = clock.At(sample.TimestampMicroseconds);
-            var frame = session.Plan.Groups[sample.List].Frames[sample.Odt];
             byte label = (byte)(session.Daq!.FirstPids[sample.List] + sample.Odt);
             ReadOnlySpan<byte> payload = sample.Data.Span;
 
@@ -299,13 +311,27 @@ namespace LotusECMLogger.Services
             session.Sink.WriteRow(timestamp, elapsedUs / 1000.0);
             lock (_clockLock) _lastRow = (timestamp, Stopwatch.GetTimestamp());
 
-            DataReceived?.Invoke(this, new HighSpeedSampleEventArgs
+            RaiseDataReceived(new HighSpeedSampleEventArgs
             {
                 Timestamp = timestamp,
                 Label = label,
                 Overflow = sample.Overrun,
                 Readings = readings,
             });
+        }
+
+        /// <summary>The planned frame <paramref name="sample"/> carries, or null if the plan has no such list or ODT.</summary>
+        internal static PlannedFrame? FindFrame(LoggingPlan plan, in CcpDaqSample sample) =>
+            sample.List >= 0 && sample.List < plan.Groups.Count &&
+            sample.Odt >= 0 && sample.Odt < plan.Groups[sample.List].Frames.Count
+                ? plan.Groups[sample.List].Frames[sample.Odt]
+                : null;
+
+        /// <summary>Raised on the writer, so a handler's exception must not end the log.</summary>
+        private void RaiseDataReceived(HighSpeedSampleEventArgs args)
+        {
+            try { DataReceived?.Invoke(this, args); }
+            catch (Exception ex) { Debug.WriteLine($"HighSpeedLog: a DataReceived handler failed: {ex}"); }
         }
 
         // AEM values fold into the last-value-hold columns; the next stream row carries them. No CSV row of
@@ -316,7 +342,7 @@ namespace LotusECMLogger.Services
             session.Sink.Set(IHighSpeedLogService.AemLambdaChannelName, aem.Lambda);
             session.Sink.Set(IHighSpeedLogService.AemAfrChannelName, aem.Afr);
 
-            DataReceived?.Invoke(this, new HighSpeedSampleEventArgs
+            RaiseDataReceived(new HighSpeedSampleEventArgs
             {
                 Timestamp = timestamp,
                 Label = 0,

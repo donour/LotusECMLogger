@@ -75,10 +75,16 @@ namespace LotusECMLogger.Services
         const string AemLambdaChannelName = AemWidebandSource.LambdaChannelName;
         const string AemAfrChannelName = AemWidebandSource.AfrChannelName;
 
-        /// <summary>Fired (off the UI thread) for each decoded log frame.</summary>
+        /// <summary>
+        /// Fired (off the UI thread) for each decoded log frame. An exception from a handler is ignored, so it
+        /// cannot stop the log.
+        /// </summary>
         event EventHandler<HighSpeedSampleEventArgs>? DataReceived;
 
-        /// <summary>Fired when configuration or streaming fails; logging is stopped first.</summary>
+        /// <summary>
+        /// Fired when configuration, streaming or writing the CSV fails. <see cref="IsLogging"/> is already false;
+        /// call <see cref="StopLogging"/> to stop the ECU's lists and close the file.
+        /// </summary>
         event EventHandler<string>? ErrorOccurred;
 
         /// <summary>True while a logging session is configured and streaming.</summary>
@@ -86,7 +92,7 @@ namespace LotusECMLogger.Services
 
         /// <summary>
         /// Stream frames dropped because the writer/CSV thread fell behind and the bounded hand-off
-        /// queue filled (e.g. a sustained disk stall). 0 in normal operation.
+        /// queue filled (e.g. a sustained disk stall), or that match no planned frame. 0 in normal operation.
         /// </summary>
         long DroppedFrames { get; }
 

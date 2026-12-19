@@ -4,6 +4,7 @@ using System.Text;
 using LotusECMLogger.Models;
 using LotusECMLogger.Services;
 using LotusECMLogger.Services.Ccp;
+using LotusECMLogger.Services.Logging;
 
 namespace LotusECMLogger.Ccp.Tests;
 
@@ -121,6 +122,114 @@ public sealed class HighSpeedLogServiceTests : IDisposable
         Assert.False(_harness.Service.IsLogging);
         _harness.Service.StopLogging();
         Assert.Empty(_harness.ReadCsv().Rows);
+    }
+
+    [Fact]
+    public async Task AFailedCsvWriteStopsLoggingWithAnError()
+    {
+        _harness.Service.WrapSink = inner => new TestSink(inner)
+        {
+            BeforeRow = row => { if (row == 50) throw new IOException("There is not enough space on the disk."); },
+        };
+        var errors = new ConcurrentQueue<string>();
+        _harness.Service.ErrorOccurred += (_, message) => errors.Enqueue(message);
+        _harness.Service.StartLogging(Selection, _harness.CsvPath);
+
+        await Eventually(() => !errors.IsEmpty);
+        Assert.Contains("not enough space", Assert.Single(errors));
+        Assert.False(_harness.Service.IsLogging);
+        _harness.Service.StopLogging();
+        Assert.Equal(49, _harness.ReadCsv().Rows.Count); // what was written before the failure is kept
+        Assert.Equal(0, _harness.Host.LeaseCount);
+
+        // The service is usable again.
+        _harness.Service.WrapSink = inner => inner;
+        _harness.RunUntilStreaming(Selection);
+        _harness.Service.StopLogging();
+    }
+
+    [Fact]
+    public async Task AThrowingDataReceivedHandlerDoesNotStopTheLog()
+    {
+        int thrown = 0;
+        _harness.Service.DataReceived += (_, _) => { Interlocked.Increment(ref thrown); throw new InvalidOperationException("handler bug"); };
+        string? error = null;
+        _harness.Service.ErrorOccurred += (_, message) => error = message;
+        _harness.Service.StartLogging(Selection, _harness.CsvPath);
+
+        await Eventually(() => Volatile.Read(ref thrown) >= 20);
+        Assert.True(_harness.Service.IsLogging);
+        _harness.Service.StopLogging();
+        Assert.Null(error);
+        Assert.Equal(0, _harness.Service.DroppedFrames);
+        Assert.Equal(thrown, _harness.ReadCsv().Rows.Count); // a row for every frame, each of whose handlers threw
+    }
+
+    [Fact]
+    public async Task ATransportFailureWritesTheQueuedRowsBeforeTheLogCloses()
+    {
+        TestSink? sink = null;
+        using var disk = new ManualResetEventSlim(false);
+        // The disk stalls at the fifth row, so frames are waiting in the queue when the transport fails.
+        _harness.Service.WrapSink = inner => sink = new TestSink(inner) { BeforeRow = row => { if (row == 5) disk.Wait(); } };
+        var errors = new ConcurrentQueue<string>();
+        _harness.Service.ErrorOccurred += (_, message) => errors.Enqueue(message);
+        try
+        {
+            _harness.RunUntilStreaming(Selection);
+            await Eventually(() => sink!.Rows == 4);
+            await Task.Delay(100);
+            _harness.Script!.ReadFailure = new IOException("adapter unplugged");
+            await Task.Delay(300);
+            Assert.Empty(errors); // the session has not ended: its writer still has rows to write
+        }
+        finally { disk.Set(); }
+
+        await Eventually(() => !errors.IsEmpty);
+        int atError = sink!.Rows;
+        _harness.Service.StopLogging();
+        Assert.Contains("adapter unplugged", Assert.Single(errors));
+        Assert.True(atError > 10, $"only {atError} rows were written");
+        Assert.Equal(atError, _harness.ReadCsv().Rows.Count);
+        Assert.False(sink.WrittenAfterDispose);
+    }
+
+    [Fact]
+    public void ASampleOutsideThePlanHasNoFrame()
+    {
+        var plan = HighSpeedLogPlanner.Plan(Selection, CcpTarget.T6);
+        PlannedFrame? Find(int list, int odt) => HighSpeedLogService.FindFrame(plan, new CcpDaqSample(list, odt, new byte[7], false, 0));
+        Assert.Same(plan.Groups[1].Frames[0], Find(1, 0));
+        Assert.Null(Find(plan.Groups.Count, 0));
+        Assert.Null(Find(0, plan.Groups[0].Frames.Count));
+        Assert.Null(Find(-1, 0));
+        Assert.Null(Find(0, -1));
+    }
+
+    /// <summary>The real CSV sink with a hook before each row (numbered from 1), to fail or slow the writer.</summary>
+    private sealed class TestSink(ISampleSink inner) : ISampleSink
+    {
+        private int _rows;
+        private volatile bool _disposed, _late;
+
+        public Action<int> BeforeRow { get; init; } = _ => { };
+        public int Rows => Volatile.Read(ref _rows);
+        public bool WrittenAfterDispose => _late;
+
+        public void WriteRow(DateTime timestamp, double relativeTimeMs)
+        {
+            if (_disposed) _late = true;
+            BeforeRow(Rows + 1);
+            inner.WriteRow(timestamp, relativeTimeMs);
+            Interlocked.Increment(ref _rows);
+        }
+
+        public void WriteRow(DateTime timestamp) => throw new NotSupportedException();
+        public void Set(string column, double value) => inner.Set(column, value);
+        public void SetText(string column, string value) => inner.SetText(column, value);
+        public void Clear(string column) => inner.Clear(column);
+        public void Flush() => inner.Flush();
+        public void Dispose() { _disposed = true; inner.Dispose(); }
     }
 
     [Fact]
