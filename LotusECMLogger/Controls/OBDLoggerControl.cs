@@ -2,6 +2,7 @@ using SAE.J2534;
 using LotusECMLogger.Services;
 using LotusECMLogger.Services.Broker;
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Runtime.InteropServices;
 
 namespace LotusECMLogger.Controls
@@ -72,10 +73,25 @@ namespace LotusECMLogger.Controls
             stopLoggerButton.Enabled = _isLogging;
         }
 
-        public OBDLoggerControl()
+        /// <summary>The adapter's broker; null means the app's <see cref="J2534Broker.Shared"/>.</summary>
+        private readonly J2534Broker? broker;
+
+        /// <summary>Tells the user about a failure (message, title, icon). Replaceable so UI tests can read it.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal Action<string, string, MessageBoxIcon> Notify { get; set; } =
+            (text, title, icon) => MessageBox.Show(text, title, MessageBoxButtons.OK, icon);
+
+        /// <summary>Names each run's log file. Replaceable so UI tests stay out of the user's Documents.</summary>
+        [DesignerSerializationVisibility(DesignerSerializationVisibility.Hidden)]
+        internal Func<string> NextLogPath { get; set; } = () => LoggerPaths.TimestampedCsvPath("LiveData");
+
+        public OBDLoggerControl() : this(null) { }
+
+        internal OBDLoggerControl(J2534Broker? broker)
         {
+            this.broker = broker;
             InitializeComponent();
-            adapter = AdapterAvailability.Track(this, UpdateButtons, null, J2534LoggingService.LeaseHolder);
+            adapter = AdapterAvailability.Track(this, UpdateButtons, broker, J2534LoggingService.LeaseHolder);
 
             // Enable double buffering for smoother scrolling
             liveDataView.GetType().GetProperty("DoubleBuffered", System.Reflection.BindingFlags.Instance | System.Reflection.BindingFlags.NonPublic)
@@ -141,7 +157,7 @@ namespace LotusECMLogger.Controls
         {
             if (string.IsNullOrWhiteSpace(selectedObdConfigName))
             {
-                MessageBox.Show("Please select an OBD configuration before starting the logger.", "Configuration Required", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                Notify("Please select an OBD configuration before starting the logger.", "Configuration Required", MessageBoxIcon.Warning);
                 return;
             }
 
@@ -153,7 +169,7 @@ namespace LotusECMLogger.Controls
             }
             catch (Exception ex)
             {
-                MessageBox.Show($"Failed to load OBD configuration: {ex.Message}", "Config Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Notify($"Failed to load OBD configuration: {ex.Message}", "Config Error", MessageBoxIcon.Error);
                 return;
             }
 
@@ -161,9 +177,14 @@ namespace LotusECMLogger.Controls
             {
                 ResetLiveDataView();
                 IsLogging = true;
-                var outfn = LoggerPaths.TimestampedCsvPath("LiveData");
-                logger = new J2534LoggingService(outfn, Logger_DataLogged, Logger_ExceptionOccurred, config);
-                logger.Start();
+                var outfn = NextLogPath();
+                // The callbacks name the run they come from: they are queued to the UI thread, so one can arrive
+                // after its run was stopped, or even after the next one started.
+                J2534LoggingService? run = null;
+                run = new J2534LoggingService(outfn, data => Logger_DataLogged(run, data),
+                    ex => Logger_ExceptionOccurred(run, ex), config, broker);
+                logger = run;
+                run.Start();
                 currentLogfileName.Text = outfn;
             }
             // The broker refused (another feature holds the adapter), the adapter is missing or busy, or it
@@ -172,7 +193,7 @@ namespace LotusECMLogger.Controls
             {
                 logger?.Dispose();
                 logger = null;
-                MessageBox.Show(ex.Message, "Cannot Start Logging", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Notify(ex.Message, "Cannot Start Logging", MessageBoxIcon.Error);
                 IsLogging = false;
             }
         }
@@ -197,8 +218,9 @@ namespace LotusECMLogger.Controls
             SetThreadExecutionState(ES_CONTINUOUS);
         }
 
-        // Marshals an action to the UI thread, silently dropping it if the control
-        // is disposed or the window handle is gone before or after the cross-thread hop.
+        // Queues an action to the UI thread, silently dropping it if the control is disposed or the window
+        // handle is gone. It must not wait for the action to run (Invoke): stopping a run makes the UI thread
+        // wait for the logger thread, which would then be waiting here for the UI thread.
         private void SafeUIInvoke(Action action)
         {
             if (IsDisposed || Disposing)
@@ -206,7 +228,7 @@ namespace LotusECMLogger.Controls
 
             if (InvokeRequired)
             {
-                try { Invoke(action); }
+                try { BeginInvoke(action); }
                 catch (ObjectDisposedException) { }
                 catch (InvalidOperationException) { }
                 return;
@@ -218,12 +240,16 @@ namespace LotusECMLogger.Controls
             action();
         }
 
-        private void Logger_DataLogged(List<LiveDataReading> data)
+        private void Logger_DataLogged(J2534LoggingService? run, List<LiveDataReading> data)
         {
             SetThreadExecutionState(ES_CONTINUOUS | ES_SYSTEM_REQUIRED);
+
+            // Taken here, not on the UI thread: updates that queued up behind a busy UI then run back to back,
+            // which would show as an absurd refresh rate.
+            DateTime now = DateTime.Now;
             SafeUIInvoke(() =>
             {
-                DateTime now = DateTime.Now;
+                if (run != logger) return; // stopped, or replaced by a later run
                 float refreshRate = LogFileToUIRatio * 1000 / (float)(now - lastUpdateTime).TotalMilliseconds;
                 lastUpdateTime = now;
 
@@ -317,14 +343,12 @@ namespace LotusECMLogger.Controls
             lastListViewUpdate = DateTime.MinValue;
         }
 
-        private void Logger_ExceptionOccurred(Exception ex)
+        private void Logger_ExceptionOccurred(J2534LoggingService? run, Exception ex)
         {
             SafeUIInvoke(() =>
             {
-                logger?.Stop();
-                IsLogging = false;
-                currentLogfileName.Text = "No Log File";
-                SetThreadExecutionState(ES_CONTINUOUS);
+                if (run != logger) return; // stopped, or replaced by a later run
+                StopLogger();
 
                 string errorMessage = ex switch
                 {
@@ -335,7 +359,7 @@ namespace LotusECMLogger.Controls
                     _ => $"Unexpected error: {ex.Message}"
                 };
 
-                MessageBox.Show(errorMessage, "Logger Error", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                Notify(errorMessage, "Logger Error", MessageBoxIcon.Error);
             });
         }
     }
