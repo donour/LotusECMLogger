@@ -171,8 +171,9 @@ namespace LotusECMLogger.Services.Tuning
         public bool HasUnsavedChanges => !_image.AsSpan().SequenceEqual(_saved);
 
         /// <summary>
-        /// Why this image does not suit the A2L, or empty: the EPK must be at ADDR_EPK, the A2L's calibration segment
-        /// must be this build's CAL range, and every resolved item must lie inside the image.
+        /// Why this image does not suit the A2L, or empty: the EPK must be at ADDR_EPK (or this build's own ID, when it
+        /// shares the EPK build's definitions), the A2L's calibration segment must be this build's CAL range, and every
+        /// resolved item must lie inside the image.
         /// </summary>
         public IReadOnlyList<string> CheckAgainst(A2lResolvedModule a2l)
         {
@@ -181,12 +182,13 @@ namespace LotusECMLogger.Services.Tuning
             var module = a2l.Module;
             if (module.Epk is { } epk)
             {
+                string id = Build.SharesDefinitionsWith(epk) ? Build.Build : epk;
                 if (module.EpkAddress is not uint at) problems.Add("The A2L has an EPK but no ADDR_EPK.");
-                else if (!Contains(at, Math.Max(1, epk.Length))) problems.Add($"ADDR_EPK 0x{at:X8} is outside the calibration image.");
+                else if (!Contains(at, Math.Max(1, id.Length))) problems.Add($"ADDR_EPK 0x{at:X8} is outside the calibration image.");
                 else
                 {
-                    var found = Bytes(at, epk.Length);
-                    if (!found.SequenceEqual(Encoding.ASCII.GetBytes(epk)))
+                    var found = Bytes(at, id.Length);
+                    if (!found.SequenceEqual(Encoding.ASCII.GetBytes(id)))
                     {
                         string shown = new(found.ToArray().Select(b => b is >= 0x20 and < 0x7F ? (char)b : '.').ToArray());
                         problems.Add($"The A2L is for \"{epk}\", but this is a {Build.Build} calibration " +

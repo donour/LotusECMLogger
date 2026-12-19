@@ -200,6 +200,28 @@ public sealed class CcpMasterMemoryTests : IDisposable
     }
 
     [Fact]
+    public async Task IdentifiesTheEvoraSAsItsOwnBuildWithTheEvoraNasDefinitions()
+    {
+        _simulation.With(s =>
+        {
+            s.Load(0x40008E24, Encoding.ASCII.GetBytes("C132E0077       02-18-2015 13:43")); // from the stock C132E0077.CRP
+            s.Load(0x000C02E4 - 44, Encoding.ASCII.GetBytes("T6-V00BU 18/12/2014 Lotus Eng"));
+        });
+        await ConnectAsync();
+        var identification = await _master.IdentifyAsync();
+        Assert.Equal(("C132E0077", "B132E0091"), (identification.Build?.Build, identification.Build?.Catalog));
+        Assert.StartsWith("T6-V00BU", identification.RegistryBuildId);
+    }
+
+    /// <summary>Only builds of the same program can share definitions, so everything about the program must agree.</summary>
+    [Fact]
+    public void BuildsSharingDefinitionsHaveTheSameLayout()
+    {
+        foreach (var build in CcpBuildProfile.Known.Where(p => p.Catalog != p.Build))
+            Assert.Equal(CcpBuildProfile.Known.Single(p => p.Build == build.Catalog), build with { Build = build.Catalog });
+    }
+
+    [Fact]
     public async Task UnknownCalibrationIdLeavesTheBuildForTheUserToPick()
     {
         _simulation.With(s => s.Load(Gt430.CalibrationBase, Encoding.ASCII.GetBytes("X999E9999 ")));

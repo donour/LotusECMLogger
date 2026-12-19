@@ -88,7 +88,7 @@ namespace LotusECMLogger.Controls
             int presetCount = extra.Channels.Count;
             // The ECU load channels too (6g), so the strip keeps working from the recording and replays with it.
             int ecuCount = 0;
-            if (ecuBox.Checked && EcuLoadMap.For(image.Build.Build) is { } ecuMap)
+            if (ecuBox.Checked && EcuLoadMap.For(image.Build.Catalog) is { } ecuMap)
             {
                 var logged = extra.Channels.Select(c => (c.Item1.Address, (int)c.Item1.Size)).ToHashSet();
                 var ecuChannels = ecuMap.Channels().Where(c => logged.Add((c.Channel.Address, c.Channel.Size))).ToList();

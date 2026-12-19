@@ -48,7 +48,7 @@ namespace LotusECMLogger.Controls
         private void EnsureEcuLoad()
         {
             var liveMap = ecuBox.Checked && context.IsConnected && recorder is null && recording is null
-                ? EcuLoadMap.For(context.Identification?.Build?.Build) : null;
+                ? EcuLoadMap.For(context.Identification?.Build?.Catalog) : null;
             (EcuLoadMap?, CcpMaster?) wanted = liveMap is not null && context.Master is { } master ? (liveMap, master) : (null, null);
             if (wanted != ecuFor)
             {
@@ -106,9 +106,9 @@ namespace LotusECMLogger.Controls
         private (IRawValueSource Source, EcuLoadMap Map, string Prefix)? EcuSource()
         {
             if (recording is not null)
-                return EcuLoadMap.For(image?.Build.Build) is { } replayed ? (recording.At(replayTime), replayed, "Replay") : null;
+                return EcuLoadMap.For(image?.Build.Catalog) is { } replayed ? (recording.At(replayTime), replayed, "Replay") : null;
             if (recorder is not null)
-                return EcuLoadMap.For(recorder.Build.Build) is { } recorded ? (recorder, recorded, "Recording") : null;
+                return EcuLoadMap.For(recorder.Build.Catalog) is { } recorded ? (recorder, recorded, "Recording") : null;
             return ecuMonitor is { IsActive: true } monitor ? (monitor, monitor.Map, "") : null;
         }
 

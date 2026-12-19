@@ -9,6 +9,8 @@ const string Usage = """
       A2lTool generate <build>... [--out-dir <dir>] [--force]
           Drafts <build>.a2l from the build's symbol catalog. Existing files are kept unless --force: they may
           carry hand edits. Axis inputs come from <out-dir>/<build>.inputs.csv when that file exists.
+          C132E0077 runs B132E0091's program: the app uses B132E0091's files for both. Generate it only for tools that
+          check the EPK, into another folder with a copy of B132E0091.inputs.csv.
       A2lTool extract-inputs <decompile.c> <build> [--aliases <older catalog.csv>] [--out-dir <dir>] [--force]
           Drafts <build>.inputs.csv: each axis's input as its lookup calls pass it, where every call site agrees
           and the input is plain RAM variables. Review it against the decompile, then regenerate the A2L.
@@ -69,7 +71,7 @@ static int Generate(string[] args)
             failures++;
             continue;
         }
-        string inputsPath = Path.Combine(outDir, build.Build + ".inputs.csv");
+        string inputsPath = Path.Combine(outDir, build.Catalog + ".inputs.csv");
         var inputs = File.Exists(inputsPath) ? AxisInputs.Load(inputsPath) : null;
         var result = A2lGenerator.Generate(catalog, build, inputs);
         File.WriteAllText(path, result.Text, new UTF8Encoding(encoderShouldEmitUTF8Identifier: true));
@@ -100,7 +102,7 @@ static int ExtractInputs(string[] args)
     var build = CcpBuildProfile.Known.FirstOrDefault(b => b.Build == positional[1]);
     var catalog = build is null ? null : SymbolCatalogLoader.LoadByName(build.Catalog);
     if (build is null || catalog is null) return Fail($"{positional[1]}: unknown build or no symbol catalog.");
-    string path = Path.Combine(outDir, build.Build + ".inputs.csv");
+    string path = Path.Combine(outDir, build.Catalog + ".inputs.csv");
     if (File.Exists(path) && !force) return Fail($"{path} exists; not overwritten (use --force): it may hold your review.");
 
     // The axes are the generated A2L's AXIS_PTS, so every binding names one.

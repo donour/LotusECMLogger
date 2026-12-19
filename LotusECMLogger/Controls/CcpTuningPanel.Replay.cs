@@ -141,9 +141,9 @@ namespace LotusECMLogger.Controls
                 context.Log($"Could not use the recording's calibration: {ex.Message}");
                 return;
             }
-            if (FindA2l(build.Build) is not { } found || ReadA2l(found, replayImage) is not { } resolved)
+            if (FindA2l(build) is not { } found || ReadA2l(found, replayImage) is not { } resolved)
             {
-                context.Log($"Replay needs {build.Build}'s A2L in config/a2l.");
+                context.Log($"Replay needs {build.Catalog}'s A2L in config/a2l.");
                 return;
             }
             if (loaded.Unreadable.Count > 0)

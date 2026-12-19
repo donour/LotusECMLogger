@@ -44,8 +44,11 @@ namespace LotusECMLogger.Services.Tuning
                 StackPeakFound: 0x40001570, CcpTxStalls: 0x40002260, SyncLosses: 0x40001612, StatsResetRequest: 0x400015D7),
         ];
 
-        /// <summary>The map for <paramref name="build"/>, or null when its addresses have not been worked out.</summary>
-        public static EcuLoadMap? For(string? build) => Known.FirstOrDefault(m => m.Build == build);
+        /// <summary>
+        /// The map for a build, by its <see cref="CcpBuildProfile.Catalog"/> (they are program addresses), or null when
+        /// they have not been worked out.
+        /// </summary>
+        public static EcuLoadMap? For(string? catalog) => Known.FirstOrDefault(m => m.Build == catalog);
 
         public uint SlotLastAddress(int slot) => SlotLast + 4u * (uint)slot;
         public uint SlotMaxAddress(int slot) => SlotMax + 4u * (uint)slot;

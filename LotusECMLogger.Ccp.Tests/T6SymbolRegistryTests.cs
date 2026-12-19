@@ -55,6 +55,7 @@ public class T6SymbolRegistryTests
     public void VerifiedProfilePointersAgreeWithRawMemoryDispatchers()
     {
         Assert.Equal((uint)0xC02E4, CcpBuildProfile.Known.Single(p => p.Build == "B132E0091").SymbolEntriesAddress);
+        Assert.Equal((uint)0xC02E4, CcpBuildProfile.Known.Single(p => p.Build == "C132E0077").SymbolEntriesAddress); // same program
         uint entries = CcpBuildProfile.Known.Single(p => p.Build == "C132E0278").SymbolEntriesAddress!.Value;
         Assert.Equal((uint)0xCE958, entries - T6SymbolRegistry.HeaderSize);
         Assert.Equal((uint)0xD2EF4, CcpBuildProfile.Known.Single(p => p.Build == "E132E0288").SymbolEntriesAddress);

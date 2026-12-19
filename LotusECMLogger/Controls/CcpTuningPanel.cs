@@ -284,8 +284,8 @@ namespace LotusECMLogger.Controls
             (image, a2l, a2lPath) = (opened, null, null);
             image.Changed += OnImageChanged;
             context.Log($"Opened {Path.GetFileName(path)}: {image.CalibrationIdText} ({Describe(image.Format)}, {image.Size:N0} bytes of calibration).");
-            if (FindA2l(image.Build.Build) is { } found) LoadA2l(found);
-            else context.Log($"No A2L for {image.Build.Build} in config/a2l; open one to see its tables.");
+            if (FindA2l(image.Build) is { } found) LoadA2l(found);
+            else context.Log($"No A2L for {image.Build.Catalog} in config/a2l; open one to see its tables.");
             LoadTree();
         }
 
@@ -297,11 +297,12 @@ namespace LotusECMLogger.Controls
             _ => "CRP file",
         };
 
-        private static string? FindA2l(string build)
+        /// <summary>The A2L describing <paramref name="build"/>, which may be shared with another calibration of its program.</summary>
+        private static string? FindA2l(CcpBuildProfile build)
         {
             foreach (var directory in new[] { Path.Combine("config", "a2l"), Path.Combine(AppContext.BaseDirectory, "config", "a2l") })
             {
-                string path = Path.Combine(directory, build + ".a2l");
+                string path = Path.Combine(directory, build.Catalog + ".a2l");
                 if (File.Exists(path)) return Path.GetFullPath(path);
             }
             return null;

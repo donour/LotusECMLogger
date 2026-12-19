@@ -158,6 +158,9 @@ cite) is in this repository; the spec's test vectors are reproduced in the tests
   decompile, pass `--aliases <the catalog the decompile was named from>` so its names are read by address
   (`git show <rev>:LotusECMLogger/config/highSpeedLogger/database/<build>.csv`). Review the file, then regenerate;
   the generator turns each row into an InputQuantity (a VIRTUAL measurement for an expression).
+- **Shared definitions:** `CcpBuildProfile.Catalog` names the build whose catalog, A2L, inputs and `EcuLoadMap` a build
+  uses. C132E0077 runs B132E0091's program, so it uses B132E0091's. Look definitions up by `Catalog`, but decide whether
+  a calibration belongs on an ECU (live sync, recording) by `Build`.
 - **Catalog updates:** a renamed or moved symbol breaks presets that name it. Remap preset channels by their old
   address, and regenerate the inputs (with `--aliases`) and the A2L; `HighSpeedLogGoldenTests` checks the presets.
 - **`A2lTool check <a2l> --image <.bin or .CRP>`** also checks the A2L against a real calibration (EPK, segment) and

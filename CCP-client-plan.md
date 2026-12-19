@@ -346,6 +346,9 @@ generated file into CANape or INCA.
     because the lookups handle repeated points and stock axes contain them.
   - **Change tracking.** `Changed` reports the exact byte spans of every edit, undo and redo, for 6c to send to the
     ECU. `CheckAgainst(a2l)` compares EPK, segment and item ranges with the image.
+  - **Shared definitions.** C132E0077 runs B132E0091's program, so its profile's `Catalog` is B132E0091: one symbol
+    catalog, A2L, inputs file and ECU load map serve both, and `CheckAgainst` accepts either ID for either EPK. Live
+    sync and recording still need the file and the ECU to be the same build.
 - **6c, live sync** (`LiveTuningSession` on the shared `CcpMaster`).
   - On start, read the whole CAL region (about 27 KB on 2017+ builds) and compare it with the file. The user
     then sends the file to the ECU, takes the ECU's values into the editor, or cancels.
@@ -581,7 +584,7 @@ generated file into CANape or INCA.
         and the eQADC `FISRn` overflow flags (ADC queue overruns).
       - Not available: the e200z3 has no memory-mapped performance counters. The time base, decrementer and
         watchdog are SPRs, which CCP cannot read.
-    - Maps for the other builds (C132E0077, C132E0271, A132E0263, E132E0288, A138E0112).
+    - Maps for the other builds (C132E0271, A132E0263, E132E0288, A138E0112).
   - **Catalog notes** (the owner's): the 2026-11-17 update applied the renames. Still open in C132E0278: the
     duplicate `timer_main_start1` (0x40002EF0, TCR1 at the top of the loop) and `timer_main_start2` (0x40001A2C, the
     core time base there); the stack symbols keep their old comments, and `stack_peak_usage` could be typed

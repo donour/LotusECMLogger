@@ -414,6 +414,64 @@ public class CcpControlUiTests
         Directory.Delete(directory, recursive: true);
     });
 
+    /// <summary>
+    /// The Evora S (C132E0077) runs the Evora NA's program, so it uses the NA's A2L and ECU load map; but their
+    /// calibrations are for different engines, so a file of one must never be synced to the other.
+    /// </summary>
+    [Fact]
+    public void AnEvoraSCalibrationUsesTheNaDefinitionsButOnlySyncsToAnEvoraS() => RunInMessageLoop(async form =>
+    {
+        var evoraS = CcpBuildProfile.Known.Single(p => p.Build == "C132E0077");
+        using var slave = new FakeCcpSlave(evoraS);
+        slave.Load(evoraS.CalibrationBase, Encoding.ASCII.GetBytes("C132E0077 test calibration"));
+        string directory = Path.Combine(Path.GetTempPath(), "ccp-ui-shared-a2l-" + Guid.NewGuid().ToString("N"));
+        Directory.CreateDirectory(directory);
+        string sFile = Path.Combine(directory, "s.bin"), naFile = Path.Combine(directory, "na.bin");
+        byte[] calibration = [.. Enumerable.Range(0, (int)evoraS.CalibrationSize).Select(i => slave.Peek(evoraS.CalibrationBase + (uint)i))];
+        File.WriteAllBytes(sFile, calibration);
+        Encoding.ASCII.GetBytes("B132E0091").CopyTo(calibration, 0);
+        File.WriteAllBytes(naFile, calibration);
+
+        using var host = new CcpSessionHost(() => new SimulatedCcpTransport(slave, speedFactor: 20),
+            new CcpMasterOptions { CommandTimeout = TimeSpan.FromMilliseconds(300) });
+        var control = new CcpControl(host) { Dock = DockStyle.Fill, BackupDirectory = Path.Combine(directory, "backups") };
+        form.Controls.Add(control);
+        var log = Named<TextBox>(control, "logTextBox");
+        var panel = control.TuningPanel;
+        panel.Confirm = _ => true;
+        Task Until(Func<bool> condition, string what) => WaitUntil(() => !control.IsBusy && condition(), what, log, 15);
+        async Task StartSync()
+        {
+            var button = ButtonWithText(control, "Start Live Sync");
+            await Until(() => button.Enabled && button.Visible, "Start Live Sync to be enabled");
+            button.PerformClick();
+        }
+
+        Named<Button>(control, "connectButton").PerformClick();
+        await Until(() => control.Identification?.Build is not null, "identification");
+        Assert.NotNull(CcpControl.EngineSpeedFor(evoraS)); // writes are refused while the engine turns
+        var tabs = Named<TabControl>(control, "subTabs");
+        tabs.SelectedTab = tabs.TabPages["tuningPage"];
+
+        await panel.OpenCalibrationAsync(naFile);
+        Assert.Contains("A2L B132E0091.a2l", log.Text);
+        await StartSync();
+        await Until(() => log.Text.Contains("needs the ECU to be identified as B132E0091; it is C132E0077"), "the refusal");
+        Assert.Null(panel.Session);
+
+        log.Clear();
+        await panel.OpenCalibrationAsync(sFile);
+        Assert.Contains("A2L B132E0091.a2l", log.Text);
+        Assert.Equal("C132E0077", panel.Image!.Build.Build);
+        await StartSync();
+        await Until(() => panel.Session?.Status == LiveTuningStatus.Syncing, "live sync");
+        await Until(() => panel.EcuStrip.DisplayText.Contains("ISR 0 µs"), "the ECU load figures");
+
+        Named<Button>(control, "disconnectButton").PerformClick();
+        await Until(() => host.LeaseCount == 0 && host.Master is null, "the session to close");
+        Directory.Delete(directory, recursive: true);
+    });
+
     private const string Fan = "CAL_cooling_fan_afterrun";
 
     private static LotusECMLogger.Services.A2l.A2lCalibrationItem A2lItem(string name) =>

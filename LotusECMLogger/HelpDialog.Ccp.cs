@@ -22,7 +22,7 @@ namespace LotusECMLogger
             AddBulletPoint("CCP enabled on the OBD-II bus in the calibration. The CCP enable byte - the calibration value CAL_ccp_enable - selects the CAN bus CCP listens on: 0 is off, 1 is the bus at the OBD-II port, 2 is a second CAN bus that is not at the OBD-II port. It must be 1.");
             AddBulletPoint("Stock calibrations do not have it at 1. The 2011 Evora NA and S ship with 0, and the Evora 400, GT430 and GT with 2. So a stock car does not answer, and the first step is to flash a calibration with the value set to 1. Set it in your calibration editor: it cannot be turned on over CCP, and the Calibration page refuses to change it.");
             AddBulletPoint("A J2534 device on the OBD-II port, as for every other tab. The session runs on CAN at 500 kbit/s (request 0x350, response 0x351).");
-            AddBulletPoint("For table editing: an A2L table definition for the build in config\\a2l. The application ships them for C132E0278 (Evora GT430) and B132E0091 (2011 Evora NA). Every other feature works on any T6 build.");
+            AddBulletPoint("For table editing: an A2L table definition for the build in config\\a2l. The application ships them for C132E0278 (Evora GT430) and B132E0091 (2011 Evora NA), which also covers C132E0077 (Evora S): both run the same program. Every other feature works on any T6 build.");
 
             AddSubheading("Connecting:");
             AddParagraph("1. Switch the ignition on (the engine may run).");
@@ -121,7 +121,7 @@ namespace LotusECMLogger
             AddBulletPoint("Each table's cursor uses a DAQ list. Turn 'Cursor' off to free it, or record (below), which streams every input at once.");
 
             AddSubheading("ECU Load:");
-            AddParagraph("With 'ECU' on, a line under the cursor's shows the ECU's own load figures - timings and a stack watermark the firmware keeps for itself - so you can see whether it is keeping up while you tune, and what your own logging costs it. They are available for the GT430 (C132E0278) and the 2011 Evora NA (B132E0091).");
+            AddParagraph("With 'ECU' on, a line under the cursor's shows the ECU's own load figures - timings and a stack watermark the firmware keeps for itself - so you can see whether it is keeping up while you tune, and what your own logging costs it. They are available for the GT430 (C132E0278), the 2011 Evora NA (B132E0091) and the Evora S (C132E0077).");
             AddBulletPoint("Loop: how long the ECU's main loop took last time, and the longest since power-on. The main loop calculates load, fuel, spark and torque, and never waits, so this is how stale those results can get.");
             AddBulletPoint("ISR: how long the 2 kHz timer interrupt took last time, and its maximum, against its 500 µs budget. Amber past half of it; red at the whole of it, when a tick overran. The ECU samples DAQ inside this interrupt, so it includes the cost of every DAQ list the app runs.");
             AddBulletPoint("Tick late: how much later than 500 µs the interrupt has started at worst. Amber at over 10% late; red when a tick was missed.");

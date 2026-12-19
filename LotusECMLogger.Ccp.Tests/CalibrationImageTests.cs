@@ -11,6 +11,7 @@ public sealed class CalibrationImageTests : IDisposable
     private const string Table = "CAL_injtip_transient_throttle_response_time"; // u8_time_5ms, 8 × 8 at 0x40008A9A
     private static readonly CcpBuildProfile Gt430 = CcpBuildProfile.Known.Single(p => p.Build == "C132E0278");
     private static readonly CcpBuildProfile EvoraNa = CcpBuildProfile.Known.Single(p => p.Build == "B132E0091");
+    private static readonly CcpBuildProfile EvoraS = CcpBuildProfile.Known.Single(p => p.Build == "C132E0077");
     private static readonly Lazy<A2lResolvedModule> Gt430A2l = new(() => Resolve(Gt430));
     private static readonly Lazy<A2lResolvedModule> EvoraNaA2l = new(() => Resolve(EvoraNa));
 
@@ -204,6 +205,22 @@ public sealed class CalibrationImageTests : IDisposable
         var problems = image.CheckAgainst(EvoraNaA2l.Value);
         Assert.Contains(problems, p => p.Contains("\"B132E0091\"") && p.Contains("a C132E0278 calibration"));
         Assert.Contains(problems, p => p.Contains("calibration segment"));
+    }
+
+    [Fact]
+    public void AnA2lFitsEveryCalibrationOfTheSameProgram()
+    {
+        // B132E0091 and C132E0077 run the same program, so one A2L describes both calibrations.
+        var evoraSA2l = Resolve(EvoraS);
+        Assert.Equal("C132E0077", evoraSA2l.Module.Epk); // a draft for other tools still names its own build
+        Assert.Empty(CalibrationImage.FromBytes(Image(EvoraS)).CheckAgainst(EvoraNaA2l.Value));
+        Assert.Empty(CalibrationImage.FromBytes(Image(EvoraNa)).CheckAgainst(evoraSA2l));
+
+        // Another program's A2L is still refused, and one build's file is still not the other's.
+        Assert.Contains(CalibrationImage.FromBytes(Image(Gt430)).CheckAgainst(evoraSA2l),
+            p => p.Contains("\"C132E0077\"") && p.Contains("a C132E0278 calibration"));
+        Assert.NotEmpty(CalibrationImage.FromBytes(Image(EvoraS)).CheckAgainst(Gt430A2l.Value));
+        Assert.Throws<InvalidDataException>(() => CalibrationImage.FromBytes(Image(EvoraS), EvoraNa));
     }
 
     [Fact]
