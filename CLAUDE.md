@@ -63,6 +63,9 @@ The OBD-II logger:
   counted (`DroppedRows`, shown in red on the tab), never waited for
 - Polls every ECU in a `MultiECUConfiguration`, prefixing reading names with the ECU when there is more than one
 - Passes data and errors to `OBDLoggerControl` through callbacks
+- The ABS is another ECU in the configuration (`lotus-ecm-abs.json`): its `Mode21Request` (KWP `21 04`) goes out on an
+  interval with one in flight, through `Mode21Poller`, not in the batches. `AbsLiveRecord` decodes the reply, and every
+  row carries the latest values, NaN (blank) once stale; ABS failures never end the log
 
 #### Iso15765Service
 OBD-II and Lotus services (Modes 01, 02, 03/07/0A, 04, 09, 0x11, 0x13, 0x3B):
@@ -105,7 +108,7 @@ What the OBD-II logger runs: a list of `ECURequestGroup`s (an `ECUDefinition` wi
 
 #### OBDConfiguration / OBDConfigurationLoader
 The older single-ECU format:
-- ECM header (4 bytes) and a list of `IOBDRequest` objects (`Mode01Request`, `Mode22Request`)
+- ECM header (4 bytes) and a list of `IOBDRequest` objects (`Mode01Request`, `Mode22Request`; `Mode21Request` only in the multi-ECU format)
 - `IntArrayByteConverter` for JSON byte arrays, also used by the multi-ECU loader
 
 ### ECU Coding System

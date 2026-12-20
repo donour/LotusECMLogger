@@ -20,9 +20,14 @@ namespace LotusECMLogger.Controls
                 Unit = unitTextBox.Text.Trim(),
                 PidsText = pidsTextBox.Text.Trim(),
                 PidHighText = pidHighTextBox.Text.Trim(),
-                PidLowText = pidLowTextBox.Text.Trim()
+                PidLowText = pidLowTextBox.Text.Trim(),
+                RecordIdText = IsType("Mode21") ? recordIdTextBox.Text.Trim() : string.Empty,
+                IntervalMsText = IsType("Mode21") ? intervalMsTextBox.Text.Trim() : string.Empty
             };
         }
+
+        private bool IsType(string type) =>
+            string.Equals(typeComboBox.SelectedItem?.ToString(), type, StringComparison.OrdinalIgnoreCase);
 
         private void TypeComboBox_SelectedIndexChanged(object? sender, EventArgs e)
         {
@@ -31,17 +36,23 @@ namespace LotusECMLogger.Controls
 
         private void UpdateTypeSpecificFields()
         {
-            var isMode01 = string.Equals(typeComboBox.SelectedItem?.ToString(), "Mode01", StringComparison.OrdinalIgnoreCase);
+            var isMode01 = IsType("Mode01");
+            var isMode22 = IsType("Mode22");
+            var isMode21 = IsType("Mode21");
             pidsTextBox.Enabled = isMode01;
             pidsLabel.Enabled = isMode01;
-            pidHighTextBox.Enabled = !isMode01;
-            pidLowTextBox.Enabled = !isMode01;
-            pidHighLabel.Enabled = !isMode01;
-            pidLowLabel.Enabled = !isMode01;
+            pidHighTextBox.Enabled = isMode22;
+            pidLowTextBox.Enabled = isMode22;
+            pidHighLabel.Enabled = isMode22;
+            pidLowLabel.Enabled = isMode22;
+            recordIdTextBox.Enabled = isMode21;
+            recordIdLabel.Enabled = isMode21;
+            intervalMsTextBox.Enabled = isMode21;
+            intervalMsLabel.Enabled = isMode21;
 
             if (string.IsNullOrWhiteSpace(nameTextBox.Text) || nameTextBox.Text.StartsWith("New Mode", StringComparison.Ordinal))
             {
-                nameTextBox.Text = isMode01 ? "New Mode01 Request" : "New Mode22 Request";
+                nameTextBox.Text = $"New {typeComboBox.SelectedItem} Request";
                 nameTextBox.SelectionStart = nameTextBox.TextLength;
             }
         }
@@ -54,7 +65,15 @@ namespace LotusECMLogger.Controls
                 return;
             }
 
-            if (string.Equals(typeComboBox.SelectedItem?.ToString(), "Mode01", StringComparison.OrdinalIgnoreCase))
+            if (IsType("Mode21"))
+            {
+                if (string.IsNullOrWhiteSpace(recordIdTextBox.Text))
+                {
+                    MessageBox.Show(this, "Mode21 requests need a Record ID.", "Validation Error", MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+            else if (IsType("Mode01"))
             {
                 if (string.IsNullOrWhiteSpace(pidsTextBox.Text))
                 {

@@ -614,9 +614,10 @@ namespace LotusECMLogger.Controls
             var normalizedType = row.Type?.Trim();
             if (normalizedType is null
                 || (!string.Equals(normalizedType, "Mode01", StringComparison.OrdinalIgnoreCase)
-                    && !string.Equals(normalizedType, "Mode22", StringComparison.OrdinalIgnoreCase)))
+                    && !string.Equals(normalizedType, "Mode22", StringComparison.OrdinalIgnoreCase)
+                    && !string.Equals(normalizedType, "Mode21", StringComparison.OrdinalIgnoreCase)))
             {
-                errorMessage = "Type must be Mode01 or Mode22.";
+                errorMessage = "Type must be Mode01, Mode22 or Mode21.";
                 return false;
             }
 
@@ -643,6 +644,29 @@ namespace LotusECMLogger.Controls
                 request.Pids = pids;
                 request.PidHigh = null;
                 request.PidLow = null;
+                return true;
+            }
+
+            if (string.Equals(normalizedType, "Mode21", StringComparison.OrdinalIgnoreCase))
+            {
+                if (!TryParseByteValue(row.RecordIdText, out var recordId))
+                {
+                    errorMessage = "Record ID must be a valid byte value.";
+                    return false;
+                }
+
+                // Blank means the default. Decimal only: "200" must not be read as hex.
+                int intervalMs = Mode21Request.DefaultIntervalMs;
+                if (!string.IsNullOrWhiteSpace(row.IntervalMsText)
+                    && (!int.TryParse(row.IntervalMsText.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out intervalMs)
+                        || intervalMs is < Mode21Request.MinIntervalMs or > Mode21Request.MaxIntervalMs))
+                {
+                    errorMessage = $"Interval must be {Mode21Request.MinIntervalMs} to {Mode21Request.MaxIntervalMs} ms.";
+                    return false;
+                }
+
+                request.RecordId = recordId;
+                request.IntervalMs = intervalMs;
                 return true;
             }
 

@@ -385,7 +385,7 @@ namespace LotusECMLogger
             AddParagraph("4. Stop Logging: Click 'Stop' when finished. The data will be saved to a CSV file.");
 
             AddSubheading("Logging Config:");
-            AddParagraph("The Logging Config page creates and edits configuration files: add and remove ECUs, set each ECU's CAN request and response IDs, and build its list of Mode 01 or Mode 22 requests with names, categories, units and PIDs. Configurations are saved as JSON and appear in the Logger's 'Config' dropdown without restarting the application.");
+            AddParagraph("The Logging Config page creates and edits configuration files: add and remove ECUs, set each ECU's CAN request and response IDs, and build its list of Mode 01, Mode 22 or Mode 21 (ABS record) requests with names, categories, units and PIDs. Configurations are saved as JSON and appear in the Logger's 'Config' dropdown without restarting the application.");
 
             AddSubheading("Output Files:");
             AddParagraph("Log files are automatically saved to the Documents\\LotusECMLogger folder with timestamps in the filename (e.g., LiveData_20250210_143022.csv). These CSV files can be opened in Excel, Google Sheets, or specialized data analysis tools. A red 'Dropped rows' count above the file name means the disk could not keep up and the log is missing that many rows; use a faster or local drive (avoid network/synced folders).");
@@ -393,6 +393,7 @@ namespace LotusECMLogger
             AddSubheading("Supported Parameters:");
             AddBulletPoint("Standard OBD-II Mode 01: Engine RPM, vehicle speed, coolant temperature, intake air temperature, throttle position, fuel trim values, oxygen sensor data, and more.");
             AddBulletPoint("Lotus-Specific Mode 22: Variable cam timing angles, knock control retard, requested vs actual torque, boost pressure, lambda values, and other manufacturer-specific parameters.");
+            AddBulletPoint("ABS Module (experimental): The lotus-ecm-abs configuration adds brake pressure, yaw rate, longitudinal acceleration and brake light switch voltage, about five times a second. Pressure is the raw sensor reading, so subtract the value with the pedal released. Blank cells mean the module is not answering. ABS and traction control have not been checked while the module is being polled, so try it stationary first.");
 
             AddSubheading("Tips:");
             AddBulletPoint("Choose configurations appropriate for your needs - larger parameter sets require more processing time.");

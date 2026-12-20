@@ -628,7 +628,7 @@ namespace LotusECMLogger.Controls
             requestHelpLabel.Name = "requestHelpLabel";
             requestHelpLabel.Size = new Size(399, 15);
             requestHelpLabel.TabIndex = 2;
-            requestHelpLabel.Text = "Mode01 uses the PIDs column. Mode22 uses PID High and PID Low values.";
+            requestHelpLabel.Text = "Mode01 uses PIDs. Mode22 uses PID High and PID Low. Mode21 (ABS) uses Record ID and Interval.";
             // 
             // LoggingConfigEditorControl
             // 

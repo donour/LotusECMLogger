@@ -18,12 +18,13 @@ namespace LotusECMLogger
         public List<IOBDRequest> Requests { get; set; } = [];
 
         /// <summary>
-        /// Build all messages for this ECU with the correct header
+        /// Build the messages sent to this ECU on every pass, with the correct header. Timed requests
+        /// (<see cref="Mode21Request"/>) are left out: see <see cref="MultiECUConfiguration.GetTimedRequests"/>.
         /// </summary>
         public byte[][] BuildMessages()
         {
             var header = ECU.GetRequestHeader();
-            return Requests.Select(r => r.BuildMessage(header)).ToArray();
+            return Requests.Where(r => r is not Mode21Request).Select(r => r.BuildMessage(header)).ToArray();
         }
     }
 
@@ -71,8 +72,12 @@ namespace LotusECMLogger
             }
         }
 
+        /// <summary>The requests sent on their own interval rather than on every pass, with their ECUs.</summary>
+        public IEnumerable<(ECUDefinition Ecu, Mode21Request Request)> GetTimedRequests() =>
+            ECUGroups.SelectMany(g => g.Requests.OfType<Mode21Request>().Select(r => (g.ECU, r)));
+
         /// <summary>
-        /// Build all messages for all ECUs, grouped by ECU
+        /// Build the messages of every pass for all ECUs, grouped by ECU
         /// </summary>
         /// <returns>List of (ECU, messages) tuples</returns>
         public List<(ECUDefinition ecu, byte[][] messages)> BuildAllMessagesByECU()

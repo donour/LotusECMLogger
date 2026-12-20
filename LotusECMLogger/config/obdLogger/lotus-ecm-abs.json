@@ -1,0 +1,41 @@
+{
+  "name": "ECM + ABS Logging (experimental)",
+  "description": "Engine speed, throttle, road speed and pedal from the ECM with brake pressure, yaw rate and longitudinal acceleration from the ABS module. Experimental: ABS and traction control have not been checked while the module is being polled.",
+  "ecus": [
+    {
+      "name": "ECM",
+      "requestId": 2016,
+      "responseId": 2024,
+      "requests": [
+        {
+          "type": "Mode01",
+          "name": "Core Engine Data",
+          "pids": [12, 13, 17],
+          "description": "Engine speed, vehicle speed, throttle position"
+        },
+        {
+          "type": "Mode22",
+          "name": "Accelerator Pedal Position",
+          "pidHigh": 2,
+          "pidLow": 70,
+          "category": "Engine Management",
+          "unit": "%"
+        }
+      ]
+    },
+    {
+      "name": "ABS",
+      "requestId": 1780,
+      "responseId": 1781,
+      "requests": [
+        {
+          "type": "Mode21",
+          "name": "ABS Live Data",
+          "recordId": 4,
+          "intervalMs": 200,
+          "description": "Brake pressure, yaw rate, longitudinal acceleration and brake light switch voltage"
+        }
+      ]
+    }
+  ]
+}

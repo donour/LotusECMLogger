@@ -162,7 +162,9 @@ namespace LotusECMLogger.Services
                 .Select(CloneEcuGroup)
                 .ToList();
 
-            if (groups.Count == 1)
+            // The single-ECU format has no response ID (it is taken as the request ID + 8), so an ECU that answers
+            // elsewhere, as the ABS does, keeps the multi-ECU format.
+            if (groups.Count == 1 && groups[0].ResponseId == groups[0].RequestId + 8)
             {
                 var singleGroup = groups[0];
                 return new MultiECUConfigurationJson
@@ -204,7 +206,9 @@ namespace LotusECMLogger.Services
                 Unit = request.Unit ?? string.Empty,
                 Pids = request.Pids?.ToArray(),
                 PidHigh = request.PidHigh,
-                PidLow = request.PidLow
+                PidLow = request.PidLow,
+                RecordId = request.RecordId,
+                IntervalMs = request.IntervalMs
             };
         }
 

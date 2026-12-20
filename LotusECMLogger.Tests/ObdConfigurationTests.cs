@@ -75,6 +75,7 @@ namespace LotusECMLogger.Tests
                     {
                         Mode01Request mode01 => header.Length + 1 + mode01.PIDs.Length,
                         Mode22Request => header.Length + 3,   // mode + PID high + PID low
+                        Mode21Request => header.Length + 2,   // mode + record ID
                         _ => message.Length,
                     };
                     Assert.True(message.Length == expectedLength,

@@ -10,6 +10,8 @@ namespace LotusECMLogger.Controls
         public string PidsText { get; set; } = string.Empty;
         public string PidHighText { get; set; } = string.Empty;
         public string PidLowText { get; set; } = string.Empty;
+        public string RecordIdText { get; set; } = string.Empty;
+        public string IntervalMsText { get; set; } = string.Empty;
 
         public static EditableRequestRow FromRequest(OBDRequestJson request)
         {
@@ -22,7 +24,9 @@ namespace LotusECMLogger.Controls
                 Unit = request.Unit,
                 PidsText = request.Pids == null ? string.Empty : string.Join(", ", request.Pids.Select(b => $"0x{b:X2}")),
                 PidHighText = request.PidHigh.HasValue ? $"0x{request.PidHigh.Value:X2}" : string.Empty,
-                PidLowText = request.PidLow.HasValue ? $"0x{request.PidLow.Value:X2}" : string.Empty
+                PidLowText = request.PidLow.HasValue ? $"0x{request.PidLow.Value:X2}" : string.Empty,
+                RecordIdText = request.RecordId.HasValue ? $"0x{request.RecordId.Value:X2}" : string.Empty,
+                IntervalMsText = request.IntervalMs?.ToString(System.Globalization.CultureInfo.InvariantCulture) ?? string.Empty
             };
         }
     }

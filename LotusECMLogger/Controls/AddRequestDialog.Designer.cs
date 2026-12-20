@@ -34,6 +34,10 @@ namespace LotusECMLogger.Controls
             pidHighTextBox = new TextBox();
             pidLowLabel = new Label();
             pidLowTextBox = new TextBox();
+            recordIdLabel = new Label();
+            recordIdTextBox = new TextBox();
+            intervalMsLabel = new Label();
+            intervalMsTextBox = new TextBox();
             buttonPanel = new FlowLayoutPanel();
             addButton = new Button();
             cancelButton = new Button();
@@ -63,14 +67,20 @@ namespace LotusECMLogger.Controls
             layout.Controls.Add(pidHighTextBox, 1, 6);
             layout.Controls.Add(pidLowLabel, 0, 7);
             layout.Controls.Add(pidLowTextBox, 1, 7);
-            layout.Controls.Add(buttonPanel, 1, 8);
+            layout.Controls.Add(recordIdLabel, 0, 8);
+            layout.Controls.Add(recordIdTextBox, 1, 8);
+            layout.Controls.Add(intervalMsLabel, 0, 9);
+            layout.Controls.Add(intervalMsTextBox, 1, 9);
+            layout.Controls.Add(buttonPanel, 1, 10);
             layout.Dock = DockStyle.Fill;
             layout.Name = "layout";
             layout.Padding = new Padding(12);
-            layout.RowCount = 9;
+            layout.RowCount = 11;
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 96F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
+            layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
             layout.RowStyles.Add(new RowStyle(SizeType.Absolute, 40F));
@@ -92,7 +102,7 @@ namespace LotusECMLogger.Controls
             typeComboBox.Dock = DockStyle.Fill;
             typeComboBox.DropDownStyle = ComboBoxStyle.DropDownList;
             typeComboBox.FormattingEnabled = true;
-            typeComboBox.Items.AddRange(new object[] { "Mode01", "Mode22" });
+            typeComboBox.Items.AddRange(new object[] { "Mode01", "Mode22", "Mode21" });
             typeComboBox.Name = "typeComboBox";
             typeComboBox.TabIndex = 1;
             typeComboBox.SelectedIndexChanged += TypeComboBox_SelectedIndexChanged;
@@ -201,6 +211,36 @@ namespace LotusECMLogger.Controls
             pidLowTextBox.TabIndex = 15;
             pidLowTextBox.Text = "0x00";
             //
+            // recordIdLabel
+            //
+            recordIdLabel.Dock = DockStyle.Fill;
+            recordIdLabel.Name = "recordIdLabel";
+            recordIdLabel.TabIndex = 16;
+            recordIdLabel.Text = "Record ID";
+            recordIdLabel.TextAlign = ContentAlignment.MiddleLeft;
+            //
+            // recordIdTextBox
+            //
+            recordIdTextBox.Dock = DockStyle.Fill;
+            recordIdTextBox.Name = "recordIdTextBox";
+            recordIdTextBox.TabIndex = 17;
+            recordIdTextBox.Text = "0x04";
+            //
+            // intervalMsLabel
+            //
+            intervalMsLabel.Dock = DockStyle.Fill;
+            intervalMsLabel.Name = "intervalMsLabel";
+            intervalMsLabel.TabIndex = 18;
+            intervalMsLabel.Text = "Interval (ms)";
+            intervalMsLabel.TextAlign = ContentAlignment.MiddleLeft;
+            //
+            // intervalMsTextBox
+            //
+            intervalMsTextBox.Dock = DockStyle.Fill;
+            intervalMsTextBox.Name = "intervalMsTextBox";
+            intervalMsTextBox.TabIndex = 19;
+            intervalMsTextBox.Text = "200";
+            //
             // buttonPanel
             //
             buttonPanel.AutoSize = true;
@@ -211,7 +251,7 @@ namespace LotusECMLogger.Controls
             buttonPanel.Margin = new Padding(0, 12, 0, 0);
             buttonPanel.Name = "buttonPanel";
             buttonPanel.Padding = new Padding(0);
-            buttonPanel.TabIndex = 16;
+            buttonPanel.TabIndex = 20;
             buttonPanel.WrapContents = false;
             //
             // cancelButton
@@ -239,12 +279,12 @@ namespace LotusECMLogger.Controls
             AutoScaleDimensions = new SizeF(10F, 25F);
             AutoScaleMode = AutoScaleMode.Font;
             CancelButton = cancelButton;
-            ClientSize = new Size(700, 470);
+            ClientSize = new Size(700, 550);
             Controls.Add(layout);
             FormBorderStyle = FormBorderStyle.FixedDialog;
             MaximizeBox = false;
             MinimizeBox = false;
-            MinimumSize = new Size(700, 470);
+            MinimumSize = new Size(700, 550);
             Name = "AddRequestDialog";
             ShowInTaskbar = false;
             StartPosition = FormStartPosition.CenterParent;
@@ -275,6 +315,10 @@ namespace LotusECMLogger.Controls
         private TextBox pidHighTextBox;
         private Label pidLowLabel;
         private TextBox pidLowTextBox;
+        private Label recordIdLabel;
+        private TextBox recordIdTextBox;
+        private Label intervalMsLabel;
+        private TextBox intervalMsTextBox;
         private FlowLayoutPanel buttonPanel;
         private Button addButton;
         private Button cancelButton;

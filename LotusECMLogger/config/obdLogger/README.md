@@ -32,6 +32,10 @@ Diagnostic-focused configuration for troubleshooting:
 - Knock detection and timing errors
 - Emissions system status
 
+### lotus-ecm-abs.json (experimental)
+Engine speed, vehicle speed, throttle and pedal from the ECM, with brake pressure, yaw rate, longitudinal
+acceleration and brake light switch voltage from the ABS module.
+
 ## JSON Format
 
 ```json
@@ -67,8 +71,11 @@ Diagnostic-focused configuration for troubleshooting:
 - `ecmHeader`: 4-byte ECM header (typically [0, 0, 7, 224] for Lotus)
 - `requests`: Array of OBD request objects
 
+A configuration for several ECUs has an `ecus` array instead of `ecmHeader` and `requests`; each entry has a `name`,
+`requestId`, `responseId` and its own `requests`. See `lotus-ecm-aem-uego.json` and `lotus-ecm-abs.json`.
+
 ### Request Level
-- `type`: Either "Mode01" (standard OBD-II) or "Mode22" (manufacturer-specific)
+- `type`: "Mode01" (standard OBD-II), "Mode22" (manufacturer-specific) or "Mode21" (ABS record)
 - `name`: Human-readable request name
 - `description`: Optional description
 - `category`: Optional category for grouping
@@ -80,6 +87,15 @@ Diagnostic-focused configuration for troubleshooting:
 ### Mode22 Requests  
 - `pidHigh`: High byte of the PID
 - `pidLow`: Low byte of the PID
+
+### Mode21 Requests
+- `recordId`: The record to read. Only record 4 of the ABS module (`requestId` 1780, `responseId` 1781) is supported;
+  any other is refused when the configuration is loaded
+- `intervalMs`: The shortest time between two requests, 50 to 10000 (default 200)
+
+A Mode21 request is sent on its interval, with one in flight at a time, rather than on every pass like the others. While
+the module does not answer it is asked again about once a second, and its columns are blank; if it refuses the record,
+polling stops for that log. The engine's logging carries on either way.
 
 ## Creating Custom Configurations
 

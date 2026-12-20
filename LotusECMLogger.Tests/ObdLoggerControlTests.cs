@@ -114,6 +114,28 @@ namespace LotusECMLogger.Tests
             Assert.Empty(_messages);
         });
 
+        [Fact]
+        public void AChannelBlankAtFirst_TakesItsRangeFromItsFirstValue() => RunInMessageLoop(async form =>
+        {
+            // The ABS module answers only from its second request, about a second in.
+            _adapter.Reply(ECUDefinition.ECM, [0x22, 0x02, 0x46], [0x62, 0x02, 0x46, 0x02, 0x00]);
+            var control = AddControl(form);
+            control.Controls.Find("obdConfigComboBox", true).OfType<ComboBox>().Single().SelectedItem = "lotus-ecm-abs";
+            var list = control.Controls.Find("liveDataView", true).OfType<ListView>().Single();
+            string[] Row() => [.. list.Items.Cast<ListViewItem>().Where(i => i.Text == "ABS:BrakePressure(bar)")
+                .SelectMany(i => i.SubItems.Cast<ListViewItem.ListViewSubItem>().Skip(1).Select(s => s.Text))];
+
+            Named(control, "startLoggerButton").PerformClick();
+            await WaitUntil(() => Row().Length > 0 && Row()[0] == "—");
+            _adapter.Reply(ECUDefinition.ABS, [0x21, 0x04], Convert.FromHexString("61040000000000000000000000003E00000092950000"));
+            string expected = 20.18f.ToString("F2");
+            await WaitUntil(() => Row()[0] == expected);
+
+            Assert.Equal([expected, expected, expected], Row());
+            control.StopLogger();
+            Assert.Empty(_messages);
+        });
+
         private static async Task WaitUntil(Func<bool> condition)
         {
             var deadline = DateTime.UtcNow.AddSeconds(10);

@@ -277,8 +277,9 @@ namespace LotusECMLogger.Controls
                     if (liveData.TryGetValue(r.name, out var stat))
                     {
                         stat.Current = value;
-                        if (value < stat.Min) stat.Min = value;
-                        if (value > stat.Max) stat.Max = value;
+                        // A channel with no value now (NaN) keeps its range, and takes its first from the first value.
+                        if (value < stat.Min || float.IsNaN(stat.Min)) stat.Min = value;
+                        if (value > stat.Max || float.IsNaN(stat.Max)) stat.Max = value;
                     }
                     else
                     {
@@ -323,7 +324,7 @@ namespace LotusECMLogger.Controls
         /// </summary>
         private static void SetCell(ListViewItem item, int index, float value)
         {
-            string text = value.ToString("F2");
+            string text = float.IsNaN(value) ? "—" : value.ToString("F2");
             if (item.SubItems[index].Text != text)
                 item.SubItems[index].Text = text;
         }

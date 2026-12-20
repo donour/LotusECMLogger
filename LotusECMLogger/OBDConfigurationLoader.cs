@@ -56,6 +56,12 @@ namespace LotusECMLogger
         // Mode22 specific
         public byte? PidHigh { get; set; }
         public byte? PidLow { get; set; }
+
+        // Mode21 specific
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public byte? RecordId { get; set; }
+        [JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)]
+        public int? IntervalMs { get; set; }
     }
 
     /// <summary>

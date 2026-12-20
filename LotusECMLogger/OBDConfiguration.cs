@@ -77,6 +77,35 @@ namespace LotusECMLogger
     }
 
     /// <summary>
+    /// KWP2000 ReadDataByLocalId (0x21) of a one-byte record ID, as the ABS module speaks. Unlike the other requests it
+    /// is sent on an interval with one request in flight, not on every pass: see <see cref="Services.Mode21Poller"/>.
+    /// </summary>
+    public class Mode21Request : IOBDRequest
+    {
+        public const int DefaultIntervalMs = 200;
+        public const int MinIntervalMs = 50;
+        public const int MaxIntervalMs = 10_000;
+
+        public byte Mode => 0x21;
+        public string Name { get; }
+        public byte RecordId { get; }
+
+        /// <summary>The shortest time between two requests.</summary>
+        public int IntervalMs { get; }
+
+        public Mode21Request(string name, byte recordId, int intervalMs = DefaultIntervalMs)
+        {
+            ArgumentOutOfRangeException.ThrowIfLessThan(intervalMs, MinIntervalMs);
+            ArgumentOutOfRangeException.ThrowIfGreaterThan(intervalMs, MaxIntervalMs);
+            Name = name;
+            RecordId = recordId;
+            IntervalMs = intervalMs;
+        }
+
+        public byte[] BuildMessage(byte[] ecmHeader) => [.. ecmHeader, Mode, RecordId];
+    }
+
+    /// <summary>
     /// Configuration for all OBD-II requests used in logging
     /// </summary>
     public class OBDConfiguration

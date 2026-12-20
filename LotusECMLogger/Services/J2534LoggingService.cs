@@ -284,7 +284,10 @@ namespace LotusECMLogger.Services
                 notes.Add($"{group.ECU.Name} (0x{group.ECU.RequestId:X3}/0x{group.ECU.ResponseId:X3}): " +
                           $"{group.Requests.Count} request(s)");
                 foreach (var request in group.Requests)
-                    notes.Add($"  {request.Name} (Mode 0x{request.Mode:X2})");
+                    notes.Add(request is Mode21Request timed
+                        ? $"  {timed.Name} (Mode 0x{timed.Mode:X2}, record 0x{timed.RecordId:X2}, every {timed.IntervalMs} ms; "
+                            + "blank while unanswered; pressure is the raw sensor reading, zero offset not removed)"
+                        : $"  {request.Name} (Mode 0x{request.Mode:X2})");
             }
             return notes;
         }
@@ -296,6 +299,11 @@ namespace LotusECMLogger.Services
             {
                 // Build all messages grouped by ECU
                 var messagesByEcu = multiEcuConfig.BuildAllMessagesByECU();
+
+                // The requests sent on their own interval instead (the ABS record).
+                Mode21Poller[] pollers = [.. multiEcuConfig.GetTimedRequests().Select(t =>
+                    new Mode21Poller(t.Ecu, t.Request, PrefixReadingsWithEcuName ? $"{t.Ecu.Name}:" : ""))];
+                bool onlyTimed = messagesByEcu.All(m => m.messages.Length == 0);
 
                 // Log configuration for debugging
                 Debug.WriteLine($"Multi-ECU logging configured with {multiEcuConfig.ECUGroups.Count} ECU(s):");
@@ -313,19 +321,34 @@ namespace LotusECMLogger.Services
                 {
                     List<LiveDataReading> readings = [];
 
+                    // As with the batches below, a refused send is one missed poll. The replies are picked up by the
+                    // reads that follow the batches.
+                    foreach (var poller in pollers)
+                        if (poller.TakeDue(Environment.TickCount64) is { } due) channel.SendBatch([due]);
+
                     // Send requests to each ECU and collect responses
-                    foreach (var (ecu, messages) in messagesByEcu)
+                    foreach (var (_, messages) in messagesByEcu)
                     {
                         foreach (var chunk in messages.Chunk(5))
                         {
                             // One DLL call per chunk; a refused batch is one missed poll, as it always was.
                             channel.SendBatch(chunk);
-                            readings.AddRange(ReadPendingMessages(channel, ecu));
+                            readings.AddRange(ReadPendingMessages(channel, pollers));
                         }
                     }
 
-                    if (readings.Count > 0)
+                    // With no batches there are no reads above, and nothing to pace the loop.
+                    if (onlyTimed && pollers.Length > 0)
                     {
+                        ReadPendingMessages(channel, pollers);
+                        cts.Token.WaitHandle.WaitOne(1);
+                    }
+
+                    if (readings.Count > 0 || Array.Exists(pollers, p => p.HasNewReading))
+                    {
+                        foreach (var poller in pollers)
+                            readings.AddRange(poller.Current(Environment.TickCount64));
+
                         // Stamped here rather than on the writer thread, so the row carries the time
                         // the ECU answered instead of the time the row reached the front of the queue.
                         DateTime timestamp = DateTime.Now;
@@ -371,8 +394,8 @@ namespace LotusECMLogger.Services
         /// Read pending messages and parse them with ECU context
         /// </summary>
         /// <param name="channel">The logger's exclusive ISO 15765 channel</param>
-        /// <param name="expectedEcu">ECU we expect responses from (for context-aware parsing)</param>
-        private List<LiveDataReading> ReadPendingMessages(IJ2534Channel channel, ECUDefinition expectedEcu)
+        /// <param name="pollers">Take the replies to their own requests, which are not returned</param>
+        private List<LiveDataReading> ReadPendingMessages(IJ2534Channel channel, Mode21Poller[] pollers)
         {
             List<LiveDataReading> readings = [];
 
@@ -386,6 +409,8 @@ namespace LotusECMLogger.Services
                 if (resp.Count > 0)
                 {
                     var mesg = resp[0];
+                    if (TakenByPoller(pollers, mesg.Data))
+                        continue;
 
                     // Try to find which ECU this response is from
                     var matchingEcu = multiEcuConfig.FindECUForResponse(mesg.Data);
@@ -407,6 +432,13 @@ namespace LotusECMLogger.Services
             } while (resp.Count > 0);
 
             return readings;
+        }
+
+        private static bool TakenByPoller(Mode21Poller[] pollers, byte[] message)
+        {
+            foreach (var poller in pollers)
+                if (poller.TryAccept(message, Environment.TickCount64)) return true;
+            return false;
         }
 
         public void Dispose()

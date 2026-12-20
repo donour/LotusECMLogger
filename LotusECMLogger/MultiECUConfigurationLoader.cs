@@ -1,5 +1,6 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using LotusECMLogger.Services;
 
 namespace LotusECMLogger
 {
@@ -190,7 +191,26 @@ namespace LotusECMLogger
                 config.ECUGroups.Add(group);
             }
 
+            ValidateTimedRequests(config);
             return config;
+        }
+
+        /// <summary>
+        /// Refuses Mode21 requests that could only waste bus time: a record nothing here decodes, or the same one twice.
+        /// </summary>
+        private static void ValidateTimedRequests(MultiECUConfiguration config)
+        {
+            var abs = ECUDefinition.ABS;
+            var seen = new HashSet<byte>();
+            foreach (var (ecu, request) in config.GetTimedRequests())
+            {
+                if (ecu.RequestId != abs.RequestId || ecu.ResponseId != abs.ResponseId || request.RecordId != AbsLiveRecord.RecordId)
+                    throw new InvalidOperationException(
+                        $"Mode21 request '{request.Name}' cannot be decoded. Only record 0x{AbsLiveRecord.RecordId:X2} of the ABS " +
+                        $"module (request ID 0x{abs.RequestId:X3}, response ID 0x{abs.ResponseId:X3}) is supported.");
+                if (!seen.Add(request.RecordId))
+                    throw new InvalidOperationException($"Mode21 record 0x{request.RecordId:X2} is requested more than once.");
+            }
         }
 
         /// <summary>
@@ -206,6 +226,7 @@ namespace LotusECMLogger
                 {
                     "mode01" => CreateMode01Request(jsonRequest),
                     "mode22" => CreateMode22Request(jsonRequest),
+                    "mode21" => CreateMode21Request(jsonRequest),
                     _ => throw new InvalidOperationException($"Unknown request type: {jsonRequest.Type}")
                 };
 
@@ -229,6 +250,19 @@ namespace LotusECMLogger
                 throw new InvalidOperationException($"Mode22 request '{jsonRequest.Name}' must have PidHigh and PidLow");
 
             return new Mode22Request(jsonRequest.Name, jsonRequest.PidHigh.Value, jsonRequest.PidLow.Value);
+        }
+
+        private static Mode21Request CreateMode21Request(OBDRequestJson jsonRequest)
+        {
+            if (!jsonRequest.RecordId.HasValue)
+                throw new InvalidOperationException($"Mode21 request '{jsonRequest.Name}' must have a RecordId");
+
+            int intervalMs = jsonRequest.IntervalMs ?? Mode21Request.DefaultIntervalMs;
+            if (intervalMs is < Mode21Request.MinIntervalMs or > Mode21Request.MaxIntervalMs)
+                throw new InvalidOperationException($"Mode21 request '{jsonRequest.Name}' must have an IntervalMs between " +
+                    $"{Mode21Request.MinIntervalMs} and {Mode21Request.MaxIntervalMs}");
+
+            return new Mode21Request(jsonRequest.Name, jsonRequest.RecordId.Value, intervalMs);
         }
 
         /// <summary>
@@ -262,6 +296,7 @@ namespace LotusECMLogger
                         {
                             Mode01Request => "Mode01",
                             Mode22Request => "Mode22",
+                            Mode21Request => "Mode21",
                             _ => "Unknown"
                         }
                     };
@@ -274,6 +309,10 @@ namespace LotusECMLogger
                         case Mode22Request mode22:
                             jsonRequest.PidHigh = mode22.PIDHigh;
                             jsonRequest.PidLow = mode22.PIDLow;
+                            break;
+                        case Mode21Request mode21:
+                            jsonRequest.RecordId = mode21.RecordId;
+                            jsonRequest.IntervalMs = mode21.IntervalMs;
                             break;
                     }
 
