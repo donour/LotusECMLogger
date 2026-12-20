@@ -15,6 +15,7 @@ namespace LotusECMLogger
         private static readonly uint[] T6_KEY = { 0x340D2EB9, 0xC41A93EE, 0x73FAFED5, 0x47C80F57 };
 
         private const int ENTRY_NAME_SIZE = 128;
+        private const int ECU_HEADER_SIZE = 64;
         private const uint XTEA_DELTA = 0x9E3779B9;
         private const int XTEA_ROUNDS = 32;
 
@@ -114,21 +115,47 @@ namespace LotusECMLogger
         }
 
         /// <summary>
-        /// Parses raw CRP file bytes into structured contents.
+        /// Reads a table of <paramref name="count"/> offset/size pairs starting at byte 4 of <paramref name="data"/>,
+        /// as the file and its TOC both begin with. Every count, offset and size comes from the file, so nothing is
+        /// allocated or returned until it is known to fit in <paramref name="data"/>. The ranges may not add up to
+        /// more than <paramref name="data"/> either, or a small file could unpack to any amount of memory by naming
+        /// the same bytes repeatedly.
         /// </summary>
-        private static byte[] SliceRange(byte[] data, int offset, int size)
+        private static (int Offset, int Size)[] ReadRangeTable(byte[] data, uint count, string what)
         {
-            if (offset < 0 || size < 0 || offset + size > data.Length)
+            if (count > (data.Length - 4) / 8)
             {
                 throw new InvalidDataException(
-                    $"Chunk range [{offset}, {offset + size}) is outside the file bounds ({data.Length} bytes).");
+                    $"{what} count {count} does not fit in {data.Length} bytes.");
             }
-            byte[] slice = new byte[size];
-            Array.Copy(data, offset, slice, 0, size);
-            return slice;
+
+            var ranges = new (int Offset, int Size)[count];
+            long total = 0;
+            for (int i = 0; i < ranges.Length; i++)
+            {
+                int x = 4 + (8 * i);
+                long offset = ReadUInt32LE(data, x);
+                long size = ReadUInt32LE(data, x + 4);
+                if (offset + size > data.Length)
+                {
+                    throw new InvalidDataException(
+                        $"{what} {i} range [{offset}, {offset + size}) is out of bounds ({data.Length} bytes).");
+                }
+                total += size;
+                if (total > data.Length)
+                {
+                    throw new InvalidDataException($"{what} ranges overlap.");
+                }
+                ranges[i] = ((int)offset, (int)size);
+            }
+            return ranges;
         }
 
-        private static CrpContents Parse(byte[] data)
+        /// <summary>
+        /// Parses raw CRP file bytes into structured contents.
+        /// </summary>
+        /// <exception cref="InvalidDataException">The bytes are not a valid T6 CRP, whatever the damage.</exception>
+        public static CrpContents Parse(byte[] data)
         {
             if (data.Length < 6)
             {
@@ -149,31 +176,23 @@ namespace LotusECMLogger
                     $"Checksum mismatch: computed 0x{checksum:X4}, stored 0x{storedChecksum:X4}.");
             }
 
-            var contents = new CrpContents();
-            int numChunks = (int)ReadUInt32LE(data, 0);
-            contents.ChunkCount = numChunks;
+            uint numChunks = ReadUInt32LE(data, 0);
             if (numChunks < 1)
             {
                 throw new InvalidDataException("CRP contains no chunks.");
             }
 
-            // Read the chunk offset/size table.
-            var offsets = new int[numChunks];
-            var sizes = new int[numChunks];
-            for (int i = 0; i < numChunks; i++)
-            {
-                int x = 4 + (8 * i);
-                offsets[i] = (int)ReadUInt32LE(data, x);
-                sizes[i] = (int)ReadUInt32LE(data, x + 4);
-            }
+            // The chunk table and the chunks lie before the checksum.
+            var ranges = ReadRangeTable(data[..^2], numChunks, "Chunk");
+            var contents = new CrpContents { ChunkCount = ranges.Length };
 
             // Chunk 0 is the TOC; the rest are CAN/ECU data chunks.
-            byte[] tocData = SliceRange(data, offsets[0], sizes[0]);
+            byte[] tocData = data.AsSpan(ranges[0].Offset, ranges[0].Size).ToArray();
             (List<string> names, List<string> descriptions) = ParseToc(tocData);
 
-            for (int i = 1; i < numChunks; i++)
+            for (int i = 1; i < ranges.Length; i++)
             {
-                byte[] chunkData = SliceRange(data, offsets[i], sizes[i]);
+                byte[] chunkData = data.AsSpan(ranges[i].Offset, ranges[i].Size).ToArray();
                 CrpChunk chunk = ParseCanChunk(chunkData);
 
                 int tocIndex = i - 1;
@@ -191,17 +210,24 @@ namespace LotusECMLogger
         /// </summary>
         private static (List<string> names, List<string> descriptions) ParseToc(byte[] data)
         {
-            int numLists = (int)ReadUInt32LE(data, 0);
+            if (data.Length < 4)
+            {
+                throw new InvalidDataException("TOC is too small to hold its list count.");
+            }
+
+            var ranges = ReadRangeTable(data, ReadUInt32LE(data, 0), "TOC list");
             var lists = new List<List<string>>();
 
-            for (int i = 0; i < numLists; i++)
+            for (int i = 0; i < ranges.Length; i++)
             {
-                int x = 4 + (8 * i);
-                int offset = (int)ReadUInt32LE(data, x);
-                int size = (int)ReadUInt32LE(data, x + 4);
+                (int offset, int size) = ranges[i];
+                if (size < 4)
+                {
+                    throw new InvalidDataException($"TOC list {i} is too small to hold its index tag.");
+                }
 
                 // Each list begins with a 1-based index tag.
-                int indexTag = (int)ReadUInt32LE(data, offset);
+                uint indexTag = ReadUInt32LE(data, offset);
                 if (indexTag != i + 1)
                 {
                     throw new InvalidDataException(
@@ -272,39 +298,32 @@ namespace LotusECMLogger
 
         private static EcuData ParseEncryptedEcuData(byte[] encrypted)
         {
-            if (encrypted.Length % 8 != 0 || encrypted.Length < 16)
+            // Encryption header (8-byte salt + 4-byte plain size, big-endian), then the plain ECU header and payload.
+            const int baseOffset = 12;
+            const int dataOffset = baseOffset + ECU_HEADER_SIZE;
+
+            if (encrypted.Length % 8 != 0 || encrypted.Length < dataOffset)
             {
                 throw new InvalidDataException("Encrypted ECU data is not a valid XTEA block length.");
             }
 
             byte[] plain = XteaDecryptCBC(encrypted, T6_KEY);
 
-            // Encryption header: 8-byte salt + 4-byte plain size (big-endian).
             byte[] salt = plain[..8];
-            int plainSize = (int)ReadUInt32BE(plain, 8);
-
-            if (12 + plainSize > plain.Length)
-            {
-                throw new InvalidDataException("Declared plain size exceeds decrypted buffer.");
-            }
-
-            // Plain ECU data begins after the 12-byte encryption header.
-            const int baseOffset = 12;
-
-            int binSize = (int)ReadUInt32BE(plain, baseOffset + 36);
-
-            // ECU header is 64 bytes; payload follows.
-            if (plainSize != binSize + 64)
+            long plainSize = ReadUInt32BE(plain, 8);
+            if (plainSize < ECU_HEADER_SIZE || plainSize > plain.Length - baseOffset)
             {
                 throw new InvalidDataException(
-                    $"ECU size mismatch: header declares {binSize} bytes but plain size is {plainSize}.");
+                    $"Declared plain size {plainSize} does not fit the decrypted buffer ({plain.Length} bytes).");
             }
 
-            int dataOffset = baseOffset + 64;
-            if (dataOffset + binSize > plain.Length)
+            long declaredSize = ReadUInt32BE(plain, baseOffset + 36);
+            if (plainSize != declaredSize + ECU_HEADER_SIZE)
             {
-                throw new InvalidDataException("ECU payload extends beyond decrypted buffer.");
+                throw new InvalidDataException(
+                    $"ECU size mismatch: header declares {declaredSize} bytes but plain size is {plainSize}.");
             }
+            int binSize = (int)declaredSize;
 
             return new EcuData(
                 EcuId: TextEncoding.GetString(plain, baseOffset, 32).TrimEnd(),
