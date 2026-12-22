@@ -22,7 +22,7 @@
     { "symbol": "load_computed_alphaN",          "rate": 100 },   // Alpha-N load (mg/stroke)
     { "symbol": "load_maf_vs_alphaN_difference", "rate": 100 },   // Disagreement between the two (mg/stroke)
     { "symbol": "load_source_is_alphaN",         "rate": 100 },   // 1 = alpha-N selected, 0 = MAF
-    { "symbol": "load_mass_per_stroke",          "rate": 100 },   // Selected load (mg/stroke = val*4)
+    { "symbol": "load_8bit",                     "rate": 100 },   // Selected load (mg/stroke = val*1173/255)
     { "symbol": "inj_pw_b1_limited",             "rate": 100 },   // Bank-1 pulse before trims (us)
     { "symbol": "ign_adv_target",                "rate": 100 },   // Spark target (deg = val/4)
 

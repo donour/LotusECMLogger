@@ -32,7 +32,7 @@
     { "symbol": "afr_commanded",         "rate": 50 },
     { "symbol": "map",                   "rate": 50 },
     { "symbol": "obd_ii_maf_flow",       "rate": 50 },
-    { "symbol": "load_mass_per_stroke",  "rate": 50 },
+    { "symbol": "load_8bit",             "rate": 50 },
     { "symbol": "torque_limit",                 "rate": 50 },
     { "symbol": "torque_net_engine_combustion", "rate": 50 },
     { "symbol": "obd_ii_iat",            "rate": 5  }
