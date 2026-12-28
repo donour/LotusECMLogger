@@ -110,6 +110,15 @@ namespace LotusECMLogger
                 }
             }
 
+            // Configurations saved from the Logging Config editor; one named like a shipped one replaces it.
+            if (Directory.Exists(LoggerPaths.UserObdConfigDirectory))
+            {
+                var saved = Directory.GetFiles(LoggerPaths.UserObdConfigDirectory, "*.json")
+                    .Select(f => Path.GetFileNameWithoutExtension(f))
+                    .Where(name => !configs.Contains(name, StringComparer.OrdinalIgnoreCase));
+                configs.AddRange(saved);
+            }
+
             return configs;
         }
 
@@ -118,8 +127,15 @@ namespace LotusECMLogger
         /// </summary>
         public static MultiECUConfiguration LoadByName(string configName)
         {
-            // Try config directory first (working directory)
-            var configFile = Path.Combine(ConfigSubDir, $"{configName}.json");
+            // A configuration saved from the Logging Config editor replaces a shipped one with the same name
+            var configFile = Path.Combine(LoggerPaths.UserObdConfigDirectory, $"{configName}.json");
+            if (File.Exists(configFile))
+            {
+                return LoadFromFile(configFile);
+            }
+
+            // Then the shipped ones: config directory first (working directory)
+            configFile = Path.Combine(ConfigSubDir, $"{configName}.json");
             if (File.Exists(configFile))
             {
                 return LoadFromFile(configFile);

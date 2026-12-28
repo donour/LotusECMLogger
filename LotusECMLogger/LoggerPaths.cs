@@ -10,6 +10,14 @@ namespace LotusECMLogger
         public static string OutputDirectory =>
             Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.MyDocuments), "LotusECMLogger");
 
+        /// <summary>
+        /// Where the Logging Config editor saves OBD logging configurations:
+        /// <c>Documents\LotusECMLogger\config\obdLogger</c>. The shipped configurations stay beside the executable,
+        /// which is read-only when installed under Program Files; a saved configuration with the same name as a
+        /// shipped one is used in its place. Not guaranteed to exist.
+        /// </summary>
+        public static string UserObdConfigDirectory => Path.Combine(OutputDirectory, "config", "obdLogger");
+
         /// <summary>Builds a default output path like <c>Documents\LotusECMLogger\{prefix}_{timestamp}.csv</c>.</summary>
         public static string TimestampedCsvPath(string prefix) => TimestampedPath(prefix, "csv");
 

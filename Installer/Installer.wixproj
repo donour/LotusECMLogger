@@ -1,0 +1,37 @@
+<Project Sdk="WixToolset.Sdk/6.0.2">
+
+  <!--
+    Builds LotusECMLogger-<version>-x86.msi from a framework-dependent x86 Release publish of the app.
+    Build it with: dotnet build Installer -c Release
+    The version comes from Directory.Build.props, or -p:Version=1.2.3.4 on the command line.
+  -->
+  <PropertyGroup>
+    <OutputName>LotusECMLogger-$(Version)-x86</OutputName>
+    <!-- 32-bit like the app (J2534 drivers are 32-bit), so it installs to Program Files (x86). -->
+    <InstallerPlatform>x86</InstallerPlatform>
+    <LotusECMLoggerProject>$(MSBuildThisFileDirectory)..\LotusECMLogger\LotusECMLogger.csproj</LotusECMLoggerProject>
+    <LotusECMLoggerPublishDir>$(MSBuildThisFileDirectory)obj\publish\</LotusECMLoggerPublishDir>
+    <LotusECMLoggerIcon>$(MSBuildThisFileDirectory)..\LotusECMLogger\assets\audio_video_media_control_resume_plain_icon_260667.ico</LotusECMLoggerIcon>
+    <DefineConstants>PublishDir=$(LotusECMLoggerPublishDir);ProductVersion=$(Version);AppIcon=$(LotusECMLoggerIcon)</DefineConstants>
+    <!-- ICE61 flags MajorUpgrade AllowSameVersionUpgrades, which Package.wxs sets on purpose. -->
+    <SuppressIces>ICE61</SuppressIces>
+  </PropertyGroup>
+
+  <!--
+    Publish the app into a clean folder that Package.wxs harvests. Always an x86 Release build, and
+    the folder is emptied first so files dropped from the app don't linger in the installer.
+
+    The MSI is always rebuilt too: WiX's up-to-date check compares against the previous build's
+    output file, so when the version (and with it the file name) changes it skips the build and
+    then fails to find the new MSI. Deleting its tracking file forces a fresh link.
+  -->
+  <Target Name="PublishLotusECMLogger" BeforeTargets="BeforeBuild">
+    <ItemGroup>
+      <_WixBindTracking Include="$(IntermediateOutputPath)$(MSBuildProjectFile).BindTracking*.txt" />
+    </ItemGroup>
+    <Delete Files="@(_WixBindTracking)" />
+    <RemoveDir Directories="$(LotusECMLoggerPublishDir)" />
+    <Exec Command="dotnet publish &quot;$(LotusECMLoggerProject)&quot; -c Release -r win-x86 --self-contained false -p:Platform=x86 -p:Version=$(Version) -o &quot;$(LotusECMLoggerPublishDir.TrimEnd('\'))&quot; -nologo" />
+  </Target>
+
+</Project>
