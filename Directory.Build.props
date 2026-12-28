@@ -6,7 +6,7 @@
     version differs only in a fourth field is not treated as an upgrade.
   -->
   <PropertyGroup>
-    <Version>0.8.2.0</Version>
+    <Version>0.8.2.1</Version>
   </PropertyGroup>
 
 </Project>
