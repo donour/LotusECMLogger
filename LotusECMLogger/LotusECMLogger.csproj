@@ -8,11 +8,15 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Platforms>x86</Platforms>
     <ApplicationIcon>assets\audio_video_media_control_resume_plain_icon_260667.ico</ApplicationIcon>
-    <Version>0.8.2.0</Version>
   </PropertyGroup>
 
   <ItemGroup>
     <Content Include="assets\audio_video_media_control_resume_plain_icon_260667.ico" />
+  </ItemGroup>
+
+  <!-- Ship the GPL text next to the executable, and so in the release zip and the installer. -->
+  <ItemGroup>
+    <None Include="..\LICENSE.txt" Link="LICENSE.txt" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
   </ItemGroup>
 
   <ItemGroup>

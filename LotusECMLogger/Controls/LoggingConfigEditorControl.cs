@@ -407,6 +407,11 @@ namespace LotusECMLogger.Controls
                     return;
                 }
             }
+            else
+            {
+                // A shipped configuration is saved as a copy in the user's folder, which then replaces it.
+                filePath = LoggingConfigFileService.GetSavePath(filePath, LoggingConfigFileService.GetPreferredConfigDirectory());
+            }
 
             try
             {

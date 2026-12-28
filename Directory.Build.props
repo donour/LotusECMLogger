@@ -1,0 +1,12 @@
+<Project>
+
+  <!--
+    Product version, shared by the app and the installer. Windows Installer only compares the
+    first three fields, so bump major, minor or patch for every release: an installer whose
+    version differs only in a fourth field is not treated as an upgrade.
+  -->
+  <PropertyGroup>
+    <Version>0.8.2.0</Version>
+  </PropertyGroup>
+
+</Project>
