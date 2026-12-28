@@ -25,8 +25,26 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore LotusECMLogger.sln
 
+    # Windows Installer versions are numeric (major.minor.build[.revision]); only the first three
+    # fields decide upgrades. A tag build uses the tag's version for the app and the installer; other
+    # builds use the version in Directory.Build.props.
+    - name: Version from tag
+      if: github.ref_type == 'tag'
+      shell: bash
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+          echo "::error::Tag $GITHUB_REF_NAME is not a version like v1.2.3.4"
+          exit 1
+        fi
+        echo "VERSION_ARG=-p:Version=$version" >> "$GITHUB_ENV"
+
+    # A Release build of the solution includes the Installer project, which publishes the app (x86,
+    # framework-dependent) and builds LotusECMLogger-<version>-x86.msi under Installer\bin, running
+    # WiX's ICE validation.
     - name: Build solution
-      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore /p:Platform=x86
+      shell: bash
+      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore -p:Platform=x86 $VERSION_ARG
 
     # Tests run as AnyCPU: the hosted runner only carries the x64 .NET runtime, so an x86
     # testhost cannot start (hostfxr.dll fails to load with ERROR_BAD_EXE_FORMAT). The
@@ -39,13 +57,22 @@ jobs:
       run: dotnet test LotusECMLogger.Ccp.Tests --configuration Release
 
     - name: Publish application
-      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish /p:Platform=x86 --no-restore
+      shell: bash
+      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish -p:Platform=x86 --no-restore $VERSION_ARG
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v7
       with:
         name: LotusECMLogger-Release-x86
         path: ./publish/
+        retention-days: 30
+
+    - name: Upload installer
+      uses: actions/upload-artifact@v7
+      with:
+        name: LotusECMLogger-installer-x86
+        path: Installer/bin/**/*.msi
+        if-no-files-found: error
         retention-days: 30
 
   release:
@@ -61,6 +88,25 @@ jobs:
       with:
         name: LotusECMLogger-Release-x86
         path: ./publish/
+
+    - name: Download installer
+      uses: actions/download-artifact@v8
+      with:
+        name: LotusECMLogger-installer-x86
+        path: ./installer/
+
+    # A .sha256 file (sha256sum format) goes beside the MSI, and the checksum into the release notes.
+    - name: Checksum installer
+      id: installer
+      shell: bash
+      run: |
+        msi=$(ls installer/*.msi)
+        name=$(basename "$msi")
+        sha=$(sha256sum "$msi" | cut -d' ' -f1)
+        echo "$sha  $name" > "$msi.sha256"
+        echo "MSI=$msi" >> "$GITHUB_OUTPUT"
+        echo "NAME=$name" >> "$GITHUB_OUTPUT"
+        echo "SHA256=$sha" >> "$GITHUB_OUTPUT"
 
     - name: Extract version from tag
       id: version
@@ -84,7 +130,10 @@ jobs:
     - name: Create GitHub Release
       uses: softprops/action-gh-release@v3
       with:
-        files: ${{ steps.archive.outputs.ZIP_NAME }}
+        files: |
+          ${{ steps.archive.outputs.ZIP_NAME }}
+          ${{ steps.installer.outputs.MSI }}
+          ${{ steps.installer.outputs.MSI }}.sha256
         tag_name: ${{ github.ref_name }}
         name: LotusECMLogger ${{ steps.version.outputs.VERSION }}
         draft: false
@@ -94,5 +143,12 @@ jobs:
           Release ${{ steps.version.outputs.VERSION }} (x86 Windows)
 
           This release is built for x86 Windows only. x64 and ARM are not supported.
+
+          Install with `${{ steps.installer.outputs.NAME }}`, or unzip `${{ steps.archive.outputs.ZIP_NAME }}` anywhere and run `LotusECMLogger.exe`. Both need the .NET 10 Desktop Runtime (x86).
+
+          **SHA-256** of `${{ steps.installer.outputs.NAME }}`:
+          ```
+          ${{ steps.installer.outputs.SHA256 }}
+          ```
       env:
         GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

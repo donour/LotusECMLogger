@@ -168,7 +168,8 @@ namespace LotusECMLogger.Controls
 				writeCodesButton.Text = "Writing...";
 
 				var backupFileName = $"coding_backup_{System.DateTime.Now:yyyyMMdd_HHmmss}.txt";
-				var backupPath = Path.Combine(Directory.GetCurrentDirectory(), backupFileName);
+				var backupPath = LoggerPaths.UniquePath(Path.Combine(LoggerPaths.OutputDirectory, backupFileName));
+				LoggerPaths.EnsureParentDirectory(backupPath);
 
 				var backupContent = $"Coding Backup - {System.DateTime.Now}\n" +
 					$"Original Coding Data: {originalCodingDecoder!.ToHexString()}\n" +
@@ -187,7 +188,7 @@ namespace LotusECMLogger.Controls
 				if (success)
 				{
 					var message = $"\u2713 Coding successfully written to ECU!\n\n" +
-						$"Backup saved to: {backupFileName}\n\n" +
+						$"Backup saved to: {backupPath}\n\n" +
 						"Written to ECU:\n" +
 						$"High bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataHigh).Replace("-", " ")}\n" +
 						$"Low bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataLow).Replace("-", " ")}\n\n" +
@@ -203,7 +204,7 @@ namespace LotusECMLogger.Controls
 				{
 					var message = $"\u26A0 Failed to write coding to ECU\n\n" +
 						$"Error: {errorMessage}\n\n" +
-						$"Backup saved to: {backupFileName}\n\n" +
+						$"Backup saved to: {backupPath}\n\n" +
 						"Attempted to write:\n" +
 						$"High bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataHigh).Replace("-", " ")}\n" +
 						$"Low bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataLow).Replace("-", " ")}\n\n" +
@@ -242,7 +243,8 @@ namespace LotusECMLogger.Controls
 			try
 			{
 				var backupFileName = $"coding_backup_{System.DateTime.Now:yyyyMMdd_HHmmss}.txt";
-				var backupPath = Path.Combine(Directory.GetCurrentDirectory(), backupFileName);
+				var backupPath = LoggerPaths.UniquePath(Path.Combine(LoggerPaths.OutputDirectory, backupFileName));
+				LoggerPaths.EnsureParentDirectory(backupPath);
 
 				var backupContent = $"Coding Backup - {System.DateTime.Now}\n" +
 					$"Original Coding Data: {originalCodingDecoder!.ToHexString()}\n" +
@@ -275,7 +277,7 @@ namespace LotusECMLogger.Controls
 				if (writeSuccess)
 				{
 					message = $"\u2713 Coding successfully written to ECU!\n\n" +
-						$"Backup saved to: {backupFileName}\n\n" +
+						$"Backup saved to: {backupPath}\n\n" +
 						"Written to ECU:\n" +
 						$"High bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataHigh).Replace("-", " ")}\n" +
 						$"Low bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataLow).Replace("-", " ")}\n\n" +
@@ -287,7 +289,7 @@ namespace LotusECMLogger.Controls
 				{
 					message = $"\u26A0 Failed to write coding to ECU\n\n" +
 						$"Error: {errorMessage}\n\n" +
-						$"Backup saved to: {backupFileName}\n\n" +
+						$"Backup saved to: {backupPath}\n\n" +
 						"Attempted to write:\n" +
 						$"High bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataHigh).Replace("-", " ")}\n" +
 						$"Low bytes: {System.BitConverter.ToString(modifiedCodingDecoder.CodingDataLow).Replace("-", " ")}\n\n" +

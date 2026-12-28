@@ -22,24 +22,22 @@ namespace LotusECMLogger.Services
             PropertyNamingPolicy = JsonNamingPolicy.CamelCase
         };
 
+        /// <summary>
+        /// The folder configurations are saved in (<see cref="LoggerPaths.UserObdConfigDirectory"/>), created if
+        /// missing. The shipped configurations beside the executable are only read: under Program Files they cannot
+        /// be written, and an upgrade or uninstall would replace or remove them.
+        /// </summary>
         public static string GetPreferredConfigDirectory()
         {
-            var workingDir = Path.GetFullPath(ConfigSubDir);
-            if (Directory.Exists(workingDir))
-            {
-                return workingDir;
-            }
-
-            var executableDir = Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ConfigSubDir);
-            if (Directory.Exists(executableDir))
-            {
-                return executableDir;
-            }
-
-            Directory.CreateDirectory(workingDir);
-            return workingDir;
+            var directory = LoggerPaths.UserObdConfigDirectory;
+            Directory.CreateDirectory(directory);
+            return directory;
         }
 
+        /// <summary>
+        /// Finds a configuration by name: a saved one first, so it replaces a shipped one with the same name, then
+        /// the shipped ones in the working directory and beside the executable.
+        /// </summary>
         public static string? TryGetConfigPath(string configName)
         {
             if (string.IsNullOrWhiteSpace(configName))
@@ -49,7 +47,7 @@ namespace LotusECMLogger.Services
 
             var candidatePaths = new[]
             {
-                Path.Combine(GetPreferredConfigDirectory(), $"{configName}.json"),
+                Path.Combine(LoggerPaths.UserObdConfigDirectory, $"{configName}.json"),
                 Path.Combine(Path.GetFullPath(ConfigSubDir), $"{configName}.json"),
                 Path.Combine(AppDomain.CurrentDomain.BaseDirectory, ConfigSubDir, $"{configName}.json")
             };
@@ -57,6 +55,23 @@ namespace LotusECMLogger.Services
             return candidatePaths
                 .Select(Path.GetFullPath)
                 .FirstOrDefault(File.Exists);
+        }
+
+        /// <summary>
+        /// Where saving a configuration loaded from <paramref name="loadedPath"/> writes it: the same file when it is
+        /// already in <paramref name="userConfigDirectory"/> or below it, otherwise a file of the same name there,
+        /// which then takes the shipped one's place.
+        /// </summary>
+        public static string GetSavePath(string loadedPath, string userConfigDirectory)
+        {
+            var fullPath = Path.GetFullPath(loadedPath);
+            var userDirectory = Path.TrimEndingDirectorySeparator(Path.GetFullPath(userConfigDirectory));
+            if (fullPath.StartsWith(userDirectory + Path.DirectorySeparatorChar, StringComparison.OrdinalIgnoreCase))
+            {
+                return fullPath;
+            }
+
+            return Path.Combine(userDirectory, Path.GetFileName(fullPath));
         }
 
         public static MultiECUConfigurationJson LoadEditableConfigFromName(string configName)

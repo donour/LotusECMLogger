@@ -28,6 +28,16 @@ With LotusECMLogger, you can log not only generic OBD-II parameters, but also Lo
 - **.NET 10 Desktop Runtime (x86)**: Released builds are framework-dependent, so the 32-bit desktop runtime must be installed.
 - **J2534-compliant Pass-Thru Device**: This is a widely supported industry standard. Beware cheap devices that are not standards compliant.
 
+### Install
+
+1. Install the [.NET 10 Desktop Runtime](https://dotnet.microsoft.com/download/dotnet/10.0) (**x86**) if you don't have it. LotusECMLogger prompts with a download link if it's missing.
+2. Install your adapter's J2534 driver from its maker. The installer does not include one.
+3. Download `LotusECMLogger-<version>-x86.msi` from [Releases](https://github.com/donour/LotusECMLogger/releases) and run it. It installs to `Program Files (x86)\LotusECMLogger` and adds a Start menu shortcut.
+
+To **upgrade**, run a newer installer: it replaces the installed version in one step (and puts the old one back if anything fails). An older installer won't install over a newer version. Logs, backups and saved logging configurations are kept in `Documents\LotusECMLogger` and survive upgrades and uninstalling. The release zip still works too: unzip it anywhere and run `LotusECMLogger.exe`.
+
+Each release lists the installer's SHA-256 checksum and includes it as a `.sha256` file. To check a download in PowerShell, run `Get-FileHash .\LotusECMLogger-<version>-x86.msi -Algorithm SHA256` and compare the hash with the release page.
+
 ### CCP requirements
 
 The High-Speed Log, Snapshots, the Live Tuning tab and Erase Model Info all talk to the ECU over CCP, the calibration protocol built into T6 engine ECU firmware from 2011 on. OBD-II logging and the other diagnostics do not need it. CCP needs no unlocked ECU, but the calibration must enable it on the CAN bus at the OBD-II port: `CAL_ccp_enable` must be `1`.
@@ -54,7 +64,7 @@ The app opens the J2534 adapter once and shares it between features, so most of 
 
 ## Output Files
 
-Every logger writes beneath one folder — `Documents\LotusECMLogger` — with per-mode, timestamped file names: `HighSpeed_<timestamp>.csv`, `LiveData_<timestamp>.csv`, and `ABS_Telemetry_<timestamp>.csv`. Memory snapshots default to the same folder as `.bin` files. The Live Tuning tab saves a backup before every write in `ccp-backups`, and tuning recordings in `recordings`. Two things are saved elsewhere: a CAN Monitor capture goes wherever you choose in its **Save CSV…** dialog, and the backup made before an ECU Coding write (`coding_backup_<timestamp>.txt`) goes to the application's current working directory. If the application hits an unexpected error it also drops a `crash_<timestamp>.txt` report there and, where the fault is recoverable, keeps running rather than closing.
+Every logger writes beneath one folder — `Documents\LotusECMLogger` — with per-mode, timestamped file names: `HighSpeed_<timestamp>.csv`, `LiveData_<timestamp>.csv`, and `ABS_Telemetry_<timestamp>.csv`. Memory snapshots default to the same folder as `.bin` files. The Live Tuning tab saves a backup before every write in `ccp-backups`, and tuning recordings in `recordings`. The backup made before an ECU Coding write (`coding_backup_<timestamp>.txt`) goes there too, and logging configurations saved from the *Logging Config* editor go in its `config\obdLogger` folder; one saved under the name of a shipped configuration is used in its place. A CAN Monitor capture goes wherever you choose in its **Save CSV…** dialog. If the application hits an unexpected error it also drops a `crash_<timestamp>.txt` report in `Documents\LotusECMLogger` and, where the fault is recoverable, keeps running rather than closing.
 
 ## User Interface Features
 
@@ -86,7 +96,7 @@ The selection is compiled into a logging program that respects the firmware's pa
 **OBD-II Logging** — Contains two sub-tabs:
 
 - *Logger* — Displays real-time OBD-II parameters from your Lotus vehicle in an easy-to-read list, with current, minimum and maximum values per channel and a refresh-rate readout in the status bar. You can start and stop logging sessions, which automatically saves data to CSV files for later analysis. The active logging configuration is selected from a dropdown; configurations determine which ECUs and PIDs are polled each session. Wideband sensors are fully supported: live lambda and air-fuel ratio (Mode 01 PIDs 0x24/0x25) plus the per-bank calibration parameters (slope and offset, Mode 22 PIDs 0x0403/0x0404). Shipped configurations cover general-purpose and fast polling, misfire, knock-learning, fuel, torque, throttle and O2-sensor diagnostics, and AEM wideband setups. `lotus-ecm-abs` (experimental) adds brake pressure, yaw rate, longitudinal acceleration and brake light switch voltage read from the ABS module about five times a second. Its pressure is the raw sensor reading, so subtract the released-pedal value; the cells are blank while the module is not answering. It only reads, but ABS and traction control have not been checked while the module is being polled, so try it stationary first.
-- *Logging Config* — A full configuration editor for creating and managing logging configuration files. You can add and remove ECUs, set each ECU's CAN request and response IDs, and build a list of OBD requests (Mode 01, Mode 22, or Mode 21 for the ABS record) with names, descriptions, categories, units, and PID values. Configurations are saved as JSON files and are immediately available in the Logger sub-tab without restarting the application.
+- *Logging Config* — A full configuration editor for creating and managing logging configuration files. You can add and remove ECUs, set each ECU's CAN request and response IDs, and build a list of OBD requests (Mode 01, Mode 22, or Mode 21 for the ABS record) with names, descriptions, categories, units, and PID values. Configurations are saved as JSON files in `Documents\LotusECMLogger\config\obdLogger` and are immediately available in the Logger sub-tab without restarting the application. Saving a shipped configuration saves your copy there, which then replaces it.
 
 ### ECU Coding
 The ECU Coding tab allows you to read and modify ECU configuration settings for Lotus T6e ECUs. You can view current coding values, make changes to vehicle configuration options, and write the updated settings back to the ECU with automatic backup creation for safety.

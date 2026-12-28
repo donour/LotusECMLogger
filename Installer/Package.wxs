@@ -1,0 +1,59 @@
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs">
+
+  <!--
+    Per-machine install to Program Files (x86)\LotusECMLogger with a Start menu shortcut.
+
+    Upgrades: running a newer installer replaces the installed version. MajorUpgrade removes the
+    old version inside the same transaction as installing the new one, so a failure or cancel
+    restores the old version. Older installers refuse to run over a newer install. A rebuilt
+    installer with the same version also replaces the installed one, so forgetting to bump the
+    version can't leave two copies side by side.
+
+    Everything the app writes goes under Documents\LotusECMLogger (logs, backups, recordings,
+    crash reports, and logging configurations saved from the editor), and its settings under
+    %LOCALAPPDATA%. Install, upgrade and uninstall never touch either. The shipped config folder
+    is part of the install and is replaced on upgrade.
+
+    The J2534 pass-thru driver is not included: it comes from the adapter's maker.
+
+    The UpgradeCode identifies LotusECMLogger across versions: never change it, or new installers
+    won't find and replace old installs.
+  -->
+  <Package Name="LotusECMLogger"
+           Manufacturer="Donour Sizemore"
+           Version="$(var.ProductVersion)"
+           UpgradeCode="E5D3E011-9438-40D4-8C49-97A1C7578439"
+           Scope="perMachine">
+
+    <MajorUpgrade AllowSameVersionUpgrades="yes"
+                  DowngradeErrorMessage="A newer version of LotusECMLogger is already installed." />
+    <MediaTemplate EmbedCab="yes" />
+
+    <!-- There is no maintenance UI, so hide "Change" in Installed Apps (Repair and Uninstall remain). -->
+    <Property Id="ARPNOMODIFY" Value="1" />
+
+    <!-- The app's icon in Installed Apps. -->
+    <Icon Id="LotusECMLogger.ico" SourceFile="$(var.AppIcon)" />
+    <Property Id="ARPPRODUCTICON" Value="LotusECMLogger.ico" />
+
+    <StandardDirectory Id="ProgramFilesFolder">
+      <Directory Id="INSTALLFOLDER" Name="LotusECMLogger">
+        <Files Include="$(var.PublishDir)**" />
+      </Directory>
+    </StandardDirectory>
+
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Component Id="StartMenuShortcut">
+        <!-- The app finds its shipped config folder through the working directory as well as beside the exe. -->
+        <Shortcut Id="LotusECMLoggerShortcut"
+                  Name="LotusECMLogger"
+                  Description="Logging and diagnostics for Lotus engine ECMs over J2534"
+                  Target="[INSTALLFOLDER]LotusECMLogger.exe"
+                  WorkingDirectory="INSTALLFOLDER" />
+        <RegistryValue Root="HKCU" Key="Software\LotusECMLogger\Installer" Name="StartMenuShortcut" Type="integer" Value="1" KeyPath="yes" />
+      </Component>
+    </StandardDirectory>
+
+  </Package>
+
+</Wix>
