@@ -44,7 +44,7 @@ jobs:
     # WiX's ICE validation.
     - name: Build solution
       shell: bash
-      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore /p:Platform=x86 $VERSION_ARG
+      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore -p:Platform=x86 $VERSION_ARG
 
     # Tests run as AnyCPU: the hosted runner only carries the x64 .NET runtime, so an x86
     # testhost cannot start (hostfxr.dll fails to load with ERROR_BAD_EXE_FORMAT). The
@@ -58,7 +58,7 @@ jobs:
 
     - name: Publish application
       shell: bash
-      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish /p:Platform=x86 --no-restore $VERSION_ARG
+      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish -p:Platform=x86 --no-restore $VERSION_ARG
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v7
