@@ -7,6 +7,7 @@ namespace LotusECMLogger.Tests.Fakes
     {
         private readonly ManualResetEventSlim _resumed = new(false);
         private int _rows;
+        private volatile bool _stalled;
 
         /// <summary>The real sink, so the run still closes its file.</summary>
         public ISampleSink? Inner { get; set; }
@@ -14,10 +15,14 @@ namespace LotusECMLogger.Tests.Fakes
         /// <summary>Rows written so far.</summary>
         public int Rows => Volatile.Read(ref _rows);
 
+        /// <summary>Whether the writer has taken a row and reached the stall with it.</summary>
+        public bool Stalled => _stalled;
+
         public void Resume() => _resumed.Set();
 
         public void WriteRow(DateTime timestamp)
         {
+            _stalled = true;
             _resumed.Wait();
             Interlocked.Increment(ref _rows);
             Inner?.WriteRow(timestamp);

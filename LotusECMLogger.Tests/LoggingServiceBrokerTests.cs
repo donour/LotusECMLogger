@@ -173,11 +173,16 @@ namespace LotusECMLogger.Tests
             logger.WrapSink = inner => { sink.Inner = inner; return sink; };
 
             logger.Start();
-            Assert.True(SpinWait.SpinUntil(() => logger.DroppedRows > 0, 20_000), "no row was dropped");
+            // On a busy machine the queue can fill before the writer takes its first row, so only rows dropped once it
+            // is stuck show that the queue filled behind it.
+            Assert.True(SpinWait.SpinUntil(() => sink.Stalled, 20_000), "the writer never took a row");
+            long dropped = logger.DroppedRows;
+            // Two: the first may have been refused just before the writer took its row, and counted just after.
+            Assert.True(SpinWait.SpinUntil(() => logger.DroppedRows >= dropped + 2, 20_000), "no row was dropped");
 
             // The loop goes on polling through the stall: end it from the adapter's side, so that no row is refused
             // because logging stopped rather than because the queue was full.
-            long dropped = logger.DroppedRows;
+            dropped = logger.DroppedRows;
             Assert.True(SpinWait.SpinUntil(() => logger.DroppedRows > dropped, 5_000), "the polling loop stalled");
             adapter.Channels.Single().ReadError = new J2534AdapterException(ResultCode.DEVICE_NOT_CONNECTED, "unplugged");
             Assert.True(SpinWait.SpinUntil(() => broker.State.Leases.Count == 0, 5_000), "the polling loop did not end");
