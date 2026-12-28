@@ -34,7 +34,7 @@
 | `CcpSimulator` | Firmware-backed fake T6 ECU over CCP; see its `README.md` |
 | `LotusECMLogger.Tests` | xUnit tests of the app, including UI tests and the broker against a fake adapter |
 | `LotusECMLogger.Ccp.Tests` | xUnit tests of CCP, high-speed logging, A2L and tuning against the simulator |
-| `Installer` | WiX MSI project (x86, per-machine, Program Files (x86)); not in the solution, built on its own |
+| `Installer` | WiX MSI project (x86, per-machine, Program Files (x86)); built by Release solution builds only |
 
 `A2lTool`, `CcpSimulator` and `LotusECMLogger.Ccp.Tests` compile app sources as linked files, so anything they link
 (`Services/Ccp`, `Services/A2l`, `Services/Tuning`, the high-speed logger and symbol catalog) must not depend on WinForms
@@ -46,11 +46,13 @@ or J2534.
 dotnet build LotusECMLogger.sln -c Release /p:Platform=x86
 dotnet test LotusECMLogger.Tests -c Release
 dotnet test LotusECMLogger.Ccp.Tests -c Release
-dotnet build Installer -c Release     # Installer\bin\...\LotusECMLogger-<version>-x86.msi (Windows only)
+dotnet build Installer -c Release     # just the installer: Installer\bin\Release\LotusECMLogger-<version>-x86.msi
 ```
 
-The version lives in `Directory.Build.props` and is shared by the app and the installer; a tag build overrides it
-from the tag. The installer is built with the [WiX Toolset](https://wixtoolset.org/) SDK, restored from NuGet. Because
+A Release build of the solution also builds the installer (Windows only); Debug builds skip it. The version lives in
+`Directory.Build.props` and is shared by the app and the installer; a tag build overrides it from the tag. The
+installer is built with the [WiX Toolset](https://wixtoolset.org/) SDK, restored from NuGet; to open it in Visual
+Studio, install FireGiant's free [HeatWave](https://www.firegiant.com/heatwave/) extension. Because
 it installs under Program Files, the app must write only under `Documents\LotusECMLogger` (`LoggerPaths`) or
 `%LOCALAPPDATA%`, never beside the executable or in the working directory.
 

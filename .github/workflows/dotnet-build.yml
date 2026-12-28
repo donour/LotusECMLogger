@@ -25,8 +25,26 @@ jobs:
     - name: Restore dependencies
       run: dotnet restore LotusECMLogger.sln
 
+    # Windows Installer versions are numeric (major.minor.build[.revision]); only the first three
+    # fields decide upgrades. A tag build uses the tag's version for the app and the installer; other
+    # builds use the version in Directory.Build.props.
+    - name: Version from tag
+      if: github.ref_type == 'tag'
+      shell: bash
+      run: |
+        version="${GITHUB_REF_NAME#v}"
+        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
+          echo "::error::Tag $GITHUB_REF_NAME is not a version like v1.2.3.4"
+          exit 1
+        fi
+        echo "VERSION_ARG=-p:Version=$version" >> "$GITHUB_ENV"
+
+    # A Release build of the solution includes the Installer project, which publishes the app (x86,
+    # framework-dependent) and builds LotusECMLogger-<version>-x86.msi under Installer\bin, running
+    # WiX's ICE validation.
     - name: Build solution
-      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore /p:Platform=x86
+      shell: bash
+      run: dotnet build LotusECMLogger.sln --configuration Release --no-restore /p:Platform=x86 $VERSION_ARG
 
     # Tests run as AnyCPU: the hosted runner only carries the x64 .NET runtime, so an x86
     # testhost cannot start (hostfxr.dll fails to load with ERROR_BAD_EXE_FORMAT). The
@@ -39,7 +57,8 @@ jobs:
       run: dotnet test LotusECMLogger.Ccp.Tests --configuration Release
 
     - name: Publish application
-      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish /p:Platform=x86 --no-restore
+      shell: bash
+      run: dotnet publish LotusECMLogger/LotusECMLogger.csproj --configuration Release --output ./publish /p:Platform=x86 --no-restore $VERSION_ARG
 
     - name: Upload build artifacts
       uses: actions/upload-artifact@v7
@@ -47,25 +66,6 @@ jobs:
         name: LotusECMLogger-Release-x86
         path: ./publish/
         retention-days: 30
-
-    # Windows Installer versions are numeric (major.minor.build[.revision]); only the first three
-    # fields decide upgrades. Builds that aren't for a tag use the version in Directory.Build.props.
-    - name: Installer version from tag
-      if: github.ref_type == 'tag'
-      shell: bash
-      run: |
-        version="${GITHUB_REF_NAME#v}"
-        if [[ ! "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(\.[0-9]+)?$ ]]; then
-          echo "::error::Tag $GITHUB_REF_NAME is not a version like v1.2.3.4"
-          exit 1
-        fi
-        echo "VERSION_ARG=-p:Version=$version" >> "$GITHUB_ENV"
-
-    # Restores the WiX SDK from NuGet, publishes the app (x86, framework-dependent) and builds
-    # LotusECMLogger-<version>-x86.msi under Installer\bin, running WiX's ICE validation.
-    - name: Build installer
-      shell: bash
-      run: dotnet build Installer -c Release -nologo $VERSION_ARG
 
     - name: Upload installer
       uses: actions/upload-artifact@v7
