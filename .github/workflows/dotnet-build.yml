@@ -100,7 +100,12 @@ jobs:
       id: installer
       shell: bash
       run: |
-        msi=$(ls installer/*.msi)
+        # The artifact keeps the folders under Installer/bin (such as x86/Release), so look below the top level.
+        msi=$(find installer -type f -name '*.msi')
+        if [[ $(grep -c . <<< "$msi") -ne 1 ]]; then
+          echo "::error::Expected one MSI in the installer artifact, found: ${msi:-none}"
+          exit 1
+        fi
         name=$(basename "$msi")
         sha=$(sha256sum "$msi" | cut -d' ' -f1)
         echo "$sha  $name" > "$msi.sha256"
