@@ -1,0 +1,98 @@
+{
+  // Transient knock preset for the C132E0278 (GT430) ECU: is knock on a throttle transient detected, inhibited
+  // or retarded? Channels, rates and scalings come from knock_transient_ccp_log.csv in the lotusecu-tools
+  // C132E0278 analysis; the order is kept because it packs the
+  // frames well. With the two loads added: 20 frames, 870 frames/s.
+  //
+  // Scalings that deliberately differ from the symbol catalog:
+  //   * knock_inhibit_timer_tps_rate: 55 ms per count, not 5. The firmware decrements it in the 200 Hz task
+  //     only each time knock_ign_retard_delay_timer wraps (every 11th tick).
+  //   * tps_target_rate, tps_target_rate_peak_hold: the change over a 30 ms window in 1/1023 counts, as %/s.
+  //   * knock_peak_per_cyl, knock_peak_threshold: 10 counts = 1.0 x the learned baseline.
+  //   * LEA_octane_scaler: 0-1 factor (1 = all of the base-to-knock-safe gap is retarded), not percent.
+  //
+  // Arrays cannot be logged by symbol, so their elements are explicit addresses: recheck them if the catalog moves.
+  "name": "GT430 Transient Knock (C132E0278)",
+  "description": "Knock on throttle transients: per-cylinder peaks and events against the threshold, the TPS-rate inhibit, spark advance and retard layers, and octane learning.",
+  "ecuVersion": "C132E0278",
+  "channels": [
+    // Event detection and transient spark @ 100 Hz
+    { "name": "knock_peak_per_cyl_cyl1", "address": "0x40004F4C", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "name": "knock_peak_per_cyl_cyl2", "address": "0x40004F4E", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "name": "knock_peak_per_cyl_cyl3", "address": "0x40004F50", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "symbol": "knock_inhibit_timer_tps_rate", "size": 1, "signed": false, "scale": 55, "offset": 0, "unit": "ms", "rate": 100 },
+    { "name": "knock_peak_per_cyl_cyl4", "address": "0x40004F52", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "name": "knock_peak_per_cyl_cyl5", "address": "0x40004F54", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "name": "knock_peak_per_cyl_cyl6", "address": "0x40004F56", "size": 2, "signed": false, "scale": 0.1, "unit": "x baseline", "rate": 100, "defaultSelected": true },
+    { "symbol": "knock_flags", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 100 },
+    { "name": "knock_event_count_per_cyl_cyl1", "address": "0x40004F58", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "name": "knock_event_count_per_cyl_cyl2", "address": "0x40004F5A", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "name": "knock_event_count_per_cyl_cyl3", "address": "0x40004F5C", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "symbol": "knock_peak_threshold", "size": 1, "signed": false, "scale": 0.1, "offset": 0, "unit": "x baseline", "rate": 100 },
+    { "name": "knock_event_count_per_cyl_cyl4", "address": "0x40004F5E", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "name": "knock_event_count_per_cyl_cyl5", "address": "0x40004F60", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "name": "knock_event_count_per_cyl_cyl6", "address": "0x40004F62", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 100, "defaultSelected": true },
+    { "symbol": "load_mass_per_stroke", "size": 1, "signed": false, "scale": 4, "offset": 0, "unit": "mg/stroke", "rate": 100 },
+    { "symbol": "engine_speed_16bit", "size": 2, "signed": false, "scale": 1, "offset": 0, "unit": "rpm", "rate": 100 },
+    { "symbol": "tps_target_rate", "size": 2, "signed": true, "scale": 3.2584, "offset": 0, "unit": "%/s", "rate": 100 },
+    { "symbol": "tps_target_rate_peak_hold", "size": 2, "signed": true, "scale": 3.2584, "offset": 0, "unit": "%/s", "rate": 100 },
+    { "symbol": "ign_retard_tps_rate", "size": 1, "signed": false, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 100 },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl1", "address": "0x40001924", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl2", "address": "0x40001926", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl3", "address": "0x40001928", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "symbol": "tps_8bit", "size": 1, "signed": false, "scale": 0.3921568627, "offset": 0, "unit": "%", "rate": 100 },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl4", "address": "0x4000192A", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl5", "address": "0x4000192C", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "name": "obd_ii_ign_adv_per_cylinder_cyl6", "address": "0x4000192E", "size": 2, "signed": true, "scale": 0.25, "unit": "deg", "rate": 100, "defaultSelected": true },
+    { "symbol": "torque_cut_level", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 100 },
+
+    // Knock baseline, retard layers and spark terms @ 20 Hz
+    { "name": "knock_baseline_per_cyl_cyl1", "address": "0x40004F70", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "name": "knock_baseline_per_cyl_cyl2", "address": "0x40004F72", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "name": "knock_baseline_per_cyl_cyl3", "address": "0x40004F74", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "symbol": "knock_agc_stage_current", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 20 },
+    { "name": "knock_baseline_per_cyl_cyl4", "address": "0x40004F76", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "name": "knock_baseline_per_cyl_cyl5", "address": "0x40004F78", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "name": "knock_baseline_per_cyl_cyl6", "address": "0x40004F7A", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 20, "defaultSelected": true },
+    { "symbol": "ign_mode", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 20 },
+    { "symbol": "ign_base", "size": 2, "signed": true, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 20 },
+    { "symbol": "ign_adv_target_rate_limited", "size": 2, "signed": true, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 20 },
+    { "symbol": "obd_ii_manifold_pressure", "size": 2, "signed": false, "scale": 1, "offset": 0, "unit": "mbar", "rate": 20 },
+    { "symbol": "car_current_gear", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 20 },
+    { "name": "ign_knock_retard_cyl1", "address": "0x40001E30", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_cyl2", "address": "0x40001E31", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_cyl3", "address": "0x40001E32", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_cyl4", "address": "0x40001E33", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_cyl5", "address": "0x40001E34", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_cyl6", "address": "0x40001E35", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "symbol": "torque_limit_source_flags", "size": 1, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 20 },
+    { "name": "ign_knock_retard_octane_cyl1", "address": "0x40001E38", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_octane_cyl2", "address": "0x40001E39", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_octane_cyl3", "address": "0x40001E3A", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_octane_cyl4", "address": "0x40001E3B", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_octane_cyl5", "address": "0x40001E3C", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "name": "ign_knock_retard_octane_cyl6", "address": "0x40001E3D", "size": 1, "signed": false, "scale": 0.25, "unit": "deg", "rate": 20, "defaultSelected": true },
+    { "symbol": "ign_comp_manifold_temp", "size": 2, "signed": true, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 20 },
+    { "symbol": "ign_comp_overtemp", "size": 2, "signed": true, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 20 },
+    { "symbol": "ign_comp_torque_reduction", "size": 2, "signed": true, "scale": 0.25, "offset": 0, "unit": "deg", "rate": 20 },
+    // Not in the CSV: the two load estimates, to compare on a transient
+    { "symbol": "load_measured_maf", "rate": 20 },
+    { "symbol": "load_computed_alphaN", "rate": 20 },
+
+    // Learned octane, temperatures and sensor health @ 2 Hz
+    { "name": "LEA_octane_scaler_cyl1", "address": "0x4000347C", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "name": "LEA_octane_scaler_cyl2", "address": "0x4000347E", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "name": "LEA_octane_scaler_cyl3", "address": "0x40003480", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "symbol": "coolant_temp", "size": 1, "signed": false, "scale": 0.625, "offset": -40, "unit": "degC", "rate": 2 },
+    { "name": "LEA_octane_scaler_cyl4", "address": "0x40003482", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "name": "LEA_octane_scaler_cyl5", "address": "0x40003484", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "name": "LEA_octane_scaler_cyl6", "address": "0x40003486", "size": 2, "signed": false, "scale": 0.000015258789, "unit": "factor", "rate": 2, "defaultSelected": true },
+    { "symbol": "temp_engine_air", "size": 1, "signed": false, "scale": 0.625, "offset": -40, "unit": "degC", "rate": 2 },
+    { "name": "knock_sensor_level_b1_min", "address": "0x40002524", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 2, "defaultSelected": true },
+    { "name": "knock_sensor_level_b1_max", "address": "0x40002526", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 2, "defaultSelected": true },
+    { "symbol": "afr_commanded", "size": 2, "signed": false, "scale": 0.01, "offset": 0, "unit": "AFR", "rate": 2 },
+    { "name": "knock_sensor_level_b2_min", "address": "0x40002520", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 2, "defaultSelected": true },
+    { "name": "knock_sensor_level_b2_max", "address": "0x40002522", "size": 2, "signed": false, "scale": 1, "unit": "raw", "rate": 2, "defaultSelected": true },
+    { "symbol": "engine_state_failure_flags", "size": 4, "signed": false, "scale": 1, "offset": 0, "unit": "raw", "rate": 2 },
+  ]
+}
