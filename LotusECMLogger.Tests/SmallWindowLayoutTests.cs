@@ -24,15 +24,13 @@ public class SmallWindowLayoutTests
         var main = Named<TabControl>(window, "mainTabControl");
 
         // ABS: the Stop button is wholly in view, beside Run.
-        main.SelectedTab = main.TabPages["absTab"];
-        var absTabs = Named<TabControl>(window, "absTabs");
-        absTabs.SelectedTab = absTabs.TabPages["actuationTab"];
+        window.ShowPage("abs.actuation");
         await Task.Delay(50);
         var stop = Named<Button>(window, "stopRoutineButton");
         Assert.True(stop.Parent!.ClientRectangle.Contains(stop.Bounds), $"Stop {stop.Bounds} in {stop.Parent.ClientRectangle}");
 
         // Live Tuning: every page keeps a usable height, and the Traffic page opens (its splitter used to throw).
-        main.SelectedTab = main.TabPages["ccpTab"];
+        window.ShowPage("liveTuning");
         var ccp = main.SelectedTab!;
         var ccpTabs = Named<TabControl>(ccp, "subTabs");
         int line = window.Font.Height;
@@ -54,11 +52,7 @@ public class SmallWindowLayoutTests
         if (smallest) window.Size = window.MinimumSize;
 
         // Logging Config: the request list keeps room for its header and four rows; a small window scrolls to it.
-        main.SelectedTab = main.TabPages["loggingTab"];
-        var modes = Named<TabControl>(window, "loggingModesTabControl");
-        modes.SelectedTab = modes.TabPages["obdLoggingTab"];
-        var obd = Named<TabControl>(window, "obdLoggingTabControl");
-        obd.SelectedTab = obd.TabPages["configEditorTab"];
+        window.ShowPage("obdSetup");
         await Task.Delay(50);
         var requests = Named<DataGridView>(window, "requestsDataGridView");
         Assert.True(requests.Height >= requests.ColumnHeadersHeight + 4 * requests.RowTemplate.Height, $"{requests.Height} px");
