@@ -10,7 +10,7 @@ namespace LotusECMLogger.Controls.Navigation
         private readonly PictureBox icon = new() { SizeMode = PictureBoxSizeMode.CenterImage };
         private readonly Label trail = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
         private readonly Label title = new() { AutoSize = true };
-        private readonly Label description = new() { AutoSize = true, ForeColor = SystemColors.GrayText };
+        private readonly Label description = new() { ForeColor = SystemColors.GrayText };
 
         public PageHeader()
         {
@@ -26,7 +26,7 @@ namespace LotusECMLogger.Controls.Navigation
         protected override void OnFontChanged(EventArgs e)
         {
             base.OnFontChanged(e);
-            title.Font = new Font(Font.FontFamily, Font.Size * 1.35f, FontStyle.Bold);
+            title.Font = new Font(Font.FontFamily, Font.Size * 1.15f, FontStyle.Bold);
             LayoutParts();
         }
 
@@ -36,10 +36,16 @@ namespace LotusECMLogger.Controls.Navigation
             OnFontChanged(EventArgs.Empty);
         }
 
+        protected override void OnResize(EventArgs eventargs)
+        {
+            base.OnResize(eventargs);
+            LayoutParts();
+        }
+
         /// <summary>Shows <paramref name="page"/>, with <paramref name="trailText"/> (such as "Engine (ECM) ›") before its title.</summary>
         public void Show(AppPage page, string? trailText = null)
         {
-            int size = Font.Height * 2;
+            int size = (int)(Font.Height * 1.2);
             var old = icon.Image;
             icon.Image = page.Icon(size, SystemColors.ControlText);
             old?.Dispose();
@@ -50,20 +56,25 @@ namespace LotusECMLogger.Controls.Navigation
             LayoutParts();
         }
 
+        // One line, so the header costs about what the row of tabs it replaces did: icon, trail, title, then the
+        // description in grey for as far as it fits.
         private void LayoutParts()
         {
             int pad = Font.Height / 2;
-            int iconSize = Font.Height * 2 + pad;
-            icon.SetBounds(pad, pad, iconSize, iconSize);
-            int x = icon.Right + pad;
+            Height = (int)(Font.Height * 2.1);
+            int middle = (Height - 1) / 2;
+            int iconSize = (int)(Font.Height * 1.4);
+            icon.SetBounds(pad, middle - iconSize / 2, iconSize, iconSize);
+            int x = icon.Right + pad / 2;
             if (trail.Visible)
             {
-                trail.Location = new Point(x, pad + (title.Height - trail.Height) / 2);
-                x = trail.Right + pad / 2;
+                trail.Location = new Point(x, middle - trail.Height / 2);
+                x = trail.Right + pad / 3;
             }
-            title.Location = new Point(x, pad);
-            description.Location = new Point(icon.Right + pad, title.Bottom);
-            Height = Math.Max(icon.Bottom, description.Bottom) + pad;
+            title.Location = new Point(x, middle - title.Height / 2);
+            description.AutoSize = false;
+            description.AutoEllipsis = true;
+            description.SetBounds(title.Right + pad, middle - Font.Height / 2 - 1, Math.Max(0, Width - title.Right - 2 * pad), Font.Height + 2);
         }
     }
 
