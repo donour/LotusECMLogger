@@ -62,6 +62,11 @@ namespace LotusECMLogger
             obdLoggingTabControl.TabPages.Remove(configEditorTab);
             loggerTab.Text = "OBD-II Logger";
             configEditorTab.Text = "OBD-II Log Setup";
+            // Shorter names keep the one row of twelve tabs from wrapping more than the old ten did.
+            vehicleInfoTab.Text = "Vehicle Info";
+            performanceHistoryTab.Text = "History";
+            dtcTab.Text = "Trouble Codes";
+            configEditorTab.Text = "Log Setup";
             mainTabControl.TabPages.Insert(at, configEditorTab);
             mainTabControl.TabPages.Insert(at, loggerTab);
             mainTabControl.TabPages.Insert(at, highSpeedLogTab);
