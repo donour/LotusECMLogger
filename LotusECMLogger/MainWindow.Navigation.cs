@@ -99,9 +99,13 @@ namespace LotusECMLogger
             side.Controls.Add(moduleTree);
             side.Controls.Add(divider);
             Controls.Add(side);
-            Controls.Add(VehicleBar());
+            var vehicleBar = VehicleBar();
+            Controls.Add(vehicleBar);
             ArrangeDocking(content);
-            MinimumSize = new Size(MinimumSize.Width + width, MinimumSize.Height);
+            // The vehicle bar is extra height on top of the one-line page header; the window grows to keep the pages'
+            // room, and wider for the tree.
+            MinimumSize = new Size(MinimumSize.Width + width, MinimumSize.Height + vehicleBar.Height);
+            ClientSize = new Size(ClientSize.Width + width, ClientSize.Height + vehicleBar.Height);
             ResumeLayout(true);
 
             navigate = page =>
