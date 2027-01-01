@@ -9,7 +9,7 @@ namespace LotusECMLogger
         private readonly Dictionary<string, AppPage> pages = [];
 
         /// <summary>Set by the navigation design: shows a page the design's way. Null leaves plain tab selection.</summary>
-        private Action<AppPage>? navigate;
+        private Action<AppPage>? navigate = null;
 
         /// <summary>Every page and sub-page, by key.</summary>
         internal IReadOnlyDictionary<string, AppPage> Pages => pages;
@@ -24,6 +24,30 @@ namespace LotusECMLogger
 
         /// <summary>The navigation design's own set-up, in MainWindow.Navigation.cs; none leaves the tabs as they are.</summary>
         partial void InstallNavigation();
+
+        /// <summary>
+        /// Moves the page host into a panel of its own, for a design that puts a header above it or bars beside it.
+        /// Call <see cref="ArrangeDocking"/> once the design's own controls are on the form.
+        /// </summary>
+        private Panel WrapPageHost()
+        {
+            var content = new Panel { Dock = DockStyle.Fill, Name = "pageContent" };
+            Controls.Remove(mainTabControl);
+            content.Controls.Add(mainTabControl);
+            Controls.Add(content);
+            return content;
+        }
+
+        /// <summary>
+        /// Orders the form's docked controls so the menu and status bar span the window, then the design's bars, then
+        /// the page content fills what is left (WinForms docks from the back of the z-order forward).
+        /// </summary>
+        private void ArrangeDocking(Control content)
+        {
+            content.BringToFront();
+            menuStrip1.SendToBack();
+            statusStrip1.SendToBack();
+        }
 
         /// <summary>
         /// Lifts the High-Speed Log, OBD-II Logger and Logging Config pages out of the Logging tab's two levels of
