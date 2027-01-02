@@ -203,11 +203,16 @@ cite) is in this repository; the spec's test vectors are reproduced in the tests
 
 ### UI Components
 
-#### MainWindow - Top-Level Tabs
-The Live Tuning and CAN Monitor tabs are added in `MainWindow.cs`, the rest in the designer.
+#### MainWindow - Pages and sidebar
+The pages are tabs of `mainTabControl` (Live Tuning and CAN Monitor are added in `MainWindow.cs`, the rest in the
+designer), whose row of tabs is hidden: `MainWindow.Navigation.cs` puts a `PageSidebar` (grouped list, drawn by
+itself into a back buffer) on the left and a one-line `PageHeader` above the pages. `MainWindow.Pages.cs` lists every
+page and sub-page as an `AppPage` by key, and `ShowPage(key)` opens one; tests open pages that way, not by tab. The
+tab control is the one record of the open page: the sidebar and header follow its `SelectedIndexChanged`. Pages
+with their own sub-tabs (Performance History, Trouble Codes, Live Tuning, ABS) keep one row; none nests deeper.
 1. **Vehicle Information**: VIN, calibration ID, CVN (hex), octane scalers per cylinder, then the TCU's Mode 09 identification (VIN, cal ID, CVN, ECU name) at 0x7E1/0x7E9 in its own list group (`VehicleParameterReading.Module`; a silent or refusing TCU is one Status row after a 1.5 s probe, never a failed load); an HS LOGGER indicator from a CCP probe; Set VIN (Mode 0x3B), Dyno Mode (Mode 0x2F) and Adaptations Reset (Mode 0x11) buttons
 2. **Performance History**: Variant-aware Evora Mode 22 0x03xx reader with Overview, Usage, and Events subtabs
-3. **Logging**: Sub-tabs — High-Speed Log and OBD-II Logging (Logger + Logging Config)
+3. **High-Speed Log**, **OBD-II Logger** and **OBD-II Log Setup**: the sidebar's Logging group
 4. **ECU Coding**: Vehicle configuration bit field editor
 5. **Diagnostic Trouble Codes**: Read stored (Mode 03), pending (Mode 07), and permanent (Mode 0A) codes from the engine ECU and the TCU at the standard second OBD-II ECU slot (0x7E1/0x7E9; an absent TCU degrades to "not available"), with a Module column; read the engine freeze frame (Mode 02) captured when a code set — triggering DTC plus decoded parameters, raw hex for undecoded PIDs; clear engine codes and freeze frames (Mode 04) and clear TCU codes with a separate button, each with confirmation. A second sub-tab reads the Lotus service 0x13 list (`J2534Mode13DtcService`, engine only)
 6. **Emissions**: OBD-II inspection pre-check (`IEmissionsService` / `J2534EmissionsService`): readiness monitors with support and completion since clear (PID 0x01) and this drive cycle (PID 0x41), MIL, OBD standard, since-cleared counters, stored/pending/permanent DTCs, VIN. `EmissionsCheckEvaluator` judges the read against California Smog Check or federal I/M rules by model year (decoded from the VIN, user-overridable), citing BAR's OBD Test Reference and 40 CFR 85.2207/85.2222; California's "Modified Software" check compares Cal ID / CVN against `StockSoftwareCatalog` (`config/stock_software.json`, ships empty because BAR's list is unpublished); pure decoding lives in `EmissionsDecoder`

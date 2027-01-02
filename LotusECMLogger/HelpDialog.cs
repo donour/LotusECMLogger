@@ -309,15 +309,17 @@ namespace LotusECMLogger
             AddSubheading("Quick Start:");
             AddParagraph("1. Connect your J2534 device to your computer via USB and to your vehicle's OBD-II port.");
             AddParagraph("2. Launch LotusECMLogger.");
-            AddParagraph("3. Open the Logging tab, then OBD-II Logging > Logger, and select an OBD configuration from the 'Config' dropdown.");
+            AddParagraph("3. Click OBD-II Logger in the sidebar's Logging group, and select an OBD configuration from the 'Config' dropdown.");
             AddParagraph("4. Click 'Start' to begin logging data. Data will be saved to a CSV file in the Documents\\LotusECMLogger folder.");
             AddParagraph("5. Click 'Stop' when you're done logging.");
 
             AddSubheading("Navigation:");
-            AddParagraph("The application uses a tabbed interface to organize different diagnostic and logging functions. Click on each tab to access different features:");
+            AddParagraph("The sidebar on the left lists every page, grouped under Vehicle, Diagnostics, Logging and ECU memory. Click a page to open it; the strip above the page names it. The arrow keys move through the list, and Ctrl+Tab steps through the pages.");
             AddBulletPoint("Vehicle Information - Read VIN and ECU details, program a new VIN, enable Dyno Mode, and reset learned adaptations");
             AddBulletPoint("Performance History - The Evora ECU's stored usage histograms, standing-start times, top speeds and RPM, and retained events");
-            AddBulletPoint("Logging - Two sub-tabs. High-Speed Log: high-rate CAN channel logging (needs a calibration with the ECU's high-speed logger enabled). OBD-II Logging: real-time parameter logging (Logger), with a Logging Config sub-tab for editing OBD configurations");
+            AddBulletPoint("High-Speed Log - High-rate CAN channel logging (needs a calibration with the ECU's high-speed logger enabled)");
+            AddBulletPoint("OBD-II Logger - Real-time parameter logging to CSV");
+            AddBulletPoint("OBD-II Log Setup - Edit the OBD configurations the OBD-II Logger uses");
             AddBulletPoint("ECU Coding - Modify ECU configuration");
             AddBulletPoint("Diagnostic Trouble Codes - Read and clear engine and transmission fault codes, with a Mode 0x13 sub-tab that reads every code the engine ECU holds (including TPMS on Series 1 Evoras) in one request");
             AddBulletPoint("Emissions - An OBD-II smog check / I/M pre-check: readiness monitors, MIL, trouble codes, and a pass/fail verdict for the inspection program you choose");
@@ -376,16 +378,16 @@ namespace LotusECMLogger
         {
             AddHeading("OBD-II Logging");
 
-            AddParagraph("The Logging tab's OBD-II Logging sub-tab displays real-time OBD-II parameters from your Lotus vehicle in an easy-to-read list format, and logs them to CSV. It works on any compatible ECU with no special calibration, which makes it the place to start for monitoring and logging vehicle data during driving or dyno testing. It has two pages: Logger, described here, and Logging Config, an editor for the configurations the Logger uses.");
+            AddParagraph("The OBD-II Logger page displays real-time OBD-II parameters from your Lotus vehicle in an easy-to-read list format, and logs them to CSV. It works on any compatible ECU with no special calibration, which makes it the place to start for monitoring and logging vehicle data during driving or dyno testing. The OBD-II Log Setup page beside it edits the configurations the logger uses.");
 
             AddSubheading("How to Use:");
-            AddParagraph("1. Select Configuration: On the Logger page, choose an OBD configuration from the 'Config' dropdown. Different configurations contain different sets of parameters tailored for specific purposes (e.g., general logging, performance tuning, diagnostics).");
+            AddParagraph("1. Select Configuration: On the OBD-II Logger page, choose an OBD configuration from the 'Config' dropdown. Different configurations contain different sets of parameters tailored for specific purposes (e.g., general logging, performance tuning, diagnostics).");
             AddParagraph("2. Start Logging: Click the 'Start' button to begin data collection. The application will connect to your vehicle's ECU and start reading parameters.");
             AddParagraph("3. Monitor Data: Watch real-time values update in the list view, with each channel's current, minimum and maximum. The refresh rate is displayed in the status bar at the bottom.");
             AddParagraph("4. Stop Logging: Click 'Stop' when finished. The data will be saved to a CSV file.");
 
-            AddSubheading("Logging Config:");
-            AddParagraph("The Logging Config page creates and edits configuration files: add and remove ECUs, set each ECU's CAN request and response IDs, and build its list of Mode 01, Mode 22 or Mode 21 (ABS record) requests with names, categories, units and PIDs. Configurations are saved as JSON and appear in the Logger's 'Config' dropdown without restarting the application.");
+            AddSubheading("OBD-II Log Setup:");
+            AddParagraph("The OBD-II Log Setup page creates and edits configuration files: add and remove ECUs, set each ECU's CAN request and response IDs, and build its list of Mode 01, Mode 22 or Mode 21 (ABS record) requests with names, categories, units and PIDs. Configurations are saved as JSON and appear in the OBD-II Logger's 'Config' dropdown without restarting the application.");
 
             AddSubheading("Output Files:");
             AddParagraph("Log files are automatically saved to the Documents\\LotusECMLogger folder with timestamps in the filename (e.g., LiveData_20250210_143022.csv). These CSV files can be opened in Excel, Google Sheets, or specialized data analysis tools. A red 'Dropped rows' count above the file name means the disk could not keep up and the log is missing that many rows; use a faster or local drive (avoid network/synced folders).");
@@ -405,7 +407,7 @@ namespace LotusECMLogger
         {
             AddHeading("High-Speed Logging");
 
-            AddParagraph("The High-Speed Log sub-tab of the Logging tab streams internal ECU channels directly over CAN at up to 100 Hz per channel - far faster than OBD-II Logging. Instead of polling the ECU with request/response messages, it configures the ECU as a programmable sampler that autonomously broadcasts the channels you select. This makes it possible to capture fast transients such as per-cylinder ignition advance and knock retard, throttle and pedal movement, AFR, MAF, load, and torque.");
+            AddParagraph("The High-Speed Log page streams internal ECU channels directly over CAN at up to 100 Hz per channel - far faster than OBD-II Logging. Instead of polling the ECU with request/response messages, it configures the ECU as a programmable sampler that autonomously broadcasts the channels you select. This makes it possible to capture fast transients such as per-cylinder ignition advance and knock retard, throttle and pedal movement, AFR, MAF, load, and torque.");
 
             AddSubheading("Requirements (what is needed to enable it):");
             AddBulletPoint("J2534 device and OBD-II connection: The same hardware used elsewhere in the app. High-speed logging communicates over raw CAN at 500 kbit/s.");
@@ -421,7 +423,7 @@ namespace LotusECMLogger
             AddParagraph("The Vehicle Information tab shows the same result as an 'HS LOGGER' indicator after you load vehicle data.");
 
             AddSubheading("How to Use:");
-            AddParagraph("1. Open the Logging tab and its High-Speed Log sub-tab.");
+            AddParagraph("1. Click High-Speed Log in the sidebar's Logging group.");
             AddParagraph("2. (Recommended) Click 'Test Connection' to confirm the ECU supports high-speed logging.");
             AddParagraph("3. Select a preset for your firmware version from the dropdown, or click 'Add Channels...' to search the symbol database and pick channels yourself.");
             AddParagraph("4. In the channel grid, tick the channels to log and set each one's sample rate (Hz).");

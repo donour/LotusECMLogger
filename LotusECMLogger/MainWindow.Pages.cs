@@ -2,70 +2,21 @@ using LotusECMLogger.Controls.Navigation;
 
 namespace LotusECMLogger
 {
-    // The pages of the main window as one flat catalog, for the navigation designs to arrange. The pages themselves
-    // stay where MainWindow builds them: tabs of mainTabControl, whose row of tabs a design may hide.
+    // The pages of the main window as one flat catalog, for the sidebar to list. The pages themselves stay where
+    // MainWindow builds them: tabs of mainTabControl, whose row of tabs the sidebar hides.
     public partial class MainWindow
     {
         private readonly Dictionary<string, AppPage> pages = [];
 
-        /// <summary>Set by the navigation design: shows a page the design's way. Null leaves plain tab selection.</summary>
-        private Action<AppPage>? navigate = null;
-
         /// <summary>Every page and sub-page, by key.</summary>
         internal IReadOnlyDictionary<string, AppPage> Pages => pages;
 
-        /// <summary>Goes to a page by its key, as the user would through the navigation.</summary>
+        /// <summary>Goes to a page by its key, as the user would through the sidebar.</summary>
+        /// <exception cref="ArgumentException">No page has that key.</exception>
         internal void ShowPage(string key)
         {
-            var page = pages[key];
-            if (navigate is not null) navigate(page);
-            else page.Select(mainTabControl);
-        }
-
-        /// <summary>The navigation design's own set-up, in MainWindow.Navigation.cs; none leaves the tabs as they are.</summary>
-        partial void InstallNavigation();
-
-        /// <summary>
-        /// Moves the page host into a panel of its own, for a design that puts a header above it or bars beside it.
-        /// Call <see cref="ArrangeDocking"/> once the design's own controls are on the form.
-        /// </summary>
-        private Panel WrapPageHost()
-        {
-            var content = new Panel { Dock = DockStyle.Fill, Name = "pageContent" };
-            Controls.Remove(mainTabControl);
-            content.Controls.Add(mainTabControl);
-            Controls.Add(content);
-            return content;
-        }
-
-        /// <summary>
-        /// Orders the form's docked controls so the menu and status bar span the window, then the design's bars, then
-        /// the page content fills what is left (WinForms docks from the back of the z-order forward).
-        /// </summary>
-        private void ArrangeDocking(Control content)
-        {
-            content.BringToFront();
-            menuStrip1.SendToBack();
-            statusStrip1.SendToBack();
-        }
-
-        /// <summary>
-        /// Lifts the High-Speed Log, OBD-II Logger and Logging Config pages out of the Logging tab's two levels of
-        /// sub-tabs into the main page host, so no design has to show tabs three deep.
-        /// </summary>
-        private void FlattenLoggingPages()
-        {
-            int at = mainTabControl.TabPages.IndexOf(loggingTab);
-            mainTabControl.TabPages.Remove(loggingTab);
-            loggingModesTabControl.TabPages.Remove(highSpeedLogTab);
-            obdLoggingTabControl.TabPages.Remove(loggerTab);
-            obdLoggingTabControl.TabPages.Remove(configEditorTab);
-            loggerTab.Text = "OBD-II Logger";
-            configEditorTab.Text = "OBD-II Log Setup";
-            mainTabControl.TabPages.Insert(at, configEditorTab);
-            mainTabControl.TabPages.Insert(at, loggerTab);
-            mainTabControl.TabPages.Insert(at, highSpeedLogTab);
-            loggingTab.Dispose();
+            if (!pages.TryGetValue(key, out var page)) throw new ArgumentException($"No page is called '{key}'.", nameof(key));
+            page.Select(mainTabControl);
         }
 
         /// <summary>Fills <see cref="pages"/>; runs once every page's control is in place.</summary>
@@ -101,7 +52,7 @@ namespace LotusECMLogger
             Add(new("canMonitor", "CAN Monitor", Glyph(GuiIcons.CanMonitor), canMonitorTab)
                 { Description = "Passive raw CAN capture with filters and export" });
 
-            // Sub-pages, for designs that list a module's functions one by one.
+            // Sub-pages, so ShowPage (and the tests) can open one of a page's own tabs directly.
             if (TabHeaders.Find(dtcTab, "dtcTabControl") is { } dtcTabs)
             {
                 Add(new("dtc.standard", "OBD-II Trouble Codes", Glyph(GuiIcons.Dtc), dtcTab, dtcTabs, "standardTab"));

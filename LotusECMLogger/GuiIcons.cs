@@ -55,7 +55,7 @@ internal static class GuiIcons
         g.TextRenderingHint = TextRenderingHint.AntiAliasGridFit;
         using var font = new Font(FontName, size * 0.72f, GraphicsUnit.Pixel);
         using var brush = new SolidBrush(color);
-        var fmt = new StringFormat
+        using var fmt = new StringFormat
         {
             Alignment = StringAlignment.Center,
             LineAlignment = StringAlignment.Center,
