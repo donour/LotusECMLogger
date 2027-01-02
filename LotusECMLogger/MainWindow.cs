@@ -38,7 +38,6 @@ namespace LotusECMLogger
             // The Live Tuning tab sits beside Snapshots, the other direct ECU-memory tool.
             mainTabControl.TabPages.Insert(mainTabControl.TabPages.IndexOf(snapshotsTab) + 1, ccpTab);
             mainTabControl.TabPages.Add(canMonitorTab);
-            ApplyTabIcons();
 
             // Handle form closing to ensure logger is stopped
             this.FormClosing += MainWindow_FormClosing;
@@ -192,6 +191,9 @@ namespace LotusECMLogger
                 MessageBox.Show($"Failed to initialize Emissions tab: {ex.Message}", "Startup Error",
                     MessageBoxButtons.OK, MessageBoxIcon.Warning);
             }
+
+            BuildPages();
+            InstallSidebar();
         }
 
         /// <summary>
@@ -254,52 +256,6 @@ namespace LotusECMLogger
         {
             var helpDialog = new HelpDialog();
             helpDialog.ShowDialog(this);
-        }
-
-        private void ApplyTabIcons()
-        {
-            var tabColor = SystemColors.ControlText;
-
-            var mainIcons = GuiIcons.BuildImageList(20, tabColor,
-                GuiIcons.VehicleInfo,
-                GuiIcons.PerformanceHistory,
-                GuiIcons.LiveData,
-                GuiIcons.EcuCoding,
-                GuiIcons.Dtc,
-                GuiIcons.Snapshots);
-
-            // The ABS tab's brake rotor is drawn rather than taken from a glyph — Segoe MDL2 has no
-            // brake symbol — so it is appended to the list instead of passed to BuildImageList.
-            mainIcons.Images.Add(GuiIcons.RenderBrakeRotor(20, tabColor));
-            mainIcons.Images.Add(GuiIcons.Render(GuiIcons.Emissions, 20, tabColor));
-            mainIcons.Images.Add(GuiIcons.Render(GuiIcons.Connect, 20, tabColor));
-            mainIcons.Images.Add(GuiIcons.Render(GuiIcons.CanMonitor, 20, tabColor));
-
-            mainTabControl.ImageList = mainIcons;
-            vehicleInfoTab.ImageIndex       = 0;
-            performanceHistoryTab.ImageIndex = 1;
-            loggingTab.ImageIndex           = 2;
-            codingDataTab.ImageIndex        = 3;
-            dtcTab.ImageIndex               = 4;
-            snapshotsTab.ImageIndex         = 5;
-            absTab.ImageIndex               = 6;
-            emissionsTab.ImageIndex         = 7;
-            ccpTab.ImageIndex               = 8;
-            canMonitorTab.ImageIndex        = 9;
-
-            var loggingModeIcons = GuiIcons.BuildImageList(20, tabColor,
-                GuiIcons.HighSpeedLog,
-                GuiIcons.LiveData);
-            loggingModesTabControl.ImageList = loggingModeIcons;
-            highSpeedLogTab.ImageIndex = 0;
-            obdLoggingTab.ImageIndex   = 1;
-
-            var obdSubTabIcons = GuiIcons.BuildImageList(20, tabColor,
-                GuiIcons.LoggerTab,
-                GuiIcons.ConfigTab);
-            obdLoggingTabControl.ImageList = obdSubTabIcons;
-            loggerTab.ImageIndex     = 0;
-            configEditorTab.ImageIndex = 1;
         }
     }
 }

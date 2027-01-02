@@ -45,11 +45,7 @@ namespace LotusECMLogger
             vehicleInfoTab = new TabPage();
             vehicleInfoControl = new LotusECMLogger.Controls.VehicleInfoControl();
             performanceHistoryTab = new TabPage();
-            loggingTab = new TabPage();
-            loggingModesTabControl = new TabControl();
             highSpeedLogTab = new TabPage();
-            obdLoggingTab = new TabPage();
-            obdLoggingTabControl = new TabControl();
             loggerTab = new TabPage();
             configEditorTab = new TabPage();
             loggingConfigEditorControl = new LotusECMLogger.Controls.LoggingConfigEditorControl();
@@ -63,10 +59,6 @@ namespace LotusECMLogger
             statusStrip1.SuspendLayout();
             mainTabControl.SuspendLayout();
             vehicleInfoTab.SuspendLayout();
-            loggingTab.SuspendLayout();
-            loggingModesTabControl.SuspendLayout();
-            obdLoggingTab.SuspendLayout();
-            obdLoggingTabControl.SuspendLayout();
             configEditorTab.SuspendLayout();
             dtcTab.SuspendLayout();
             SuspendLayout();
@@ -166,7 +158,9 @@ namespace LotusECMLogger
             // 
             mainTabControl.Controls.Add(vehicleInfoTab);
             mainTabControl.Controls.Add(performanceHistoryTab);
-            mainTabControl.Controls.Add(loggingTab);
+            mainTabControl.Controls.Add(highSpeedLogTab);
+            mainTabControl.Controls.Add(loggerTab);
+            mainTabControl.Controls.Add(configEditorTab);
             mainTabControl.Controls.Add(codingDataTab);
             mainTabControl.Controls.Add(dtcTab);
             mainTabControl.Controls.Add(emissionsTab);
@@ -210,57 +204,13 @@ namespace LotusECMLogger
             performanceHistoryTab.Text = "Performance History";
             performanceHistoryTab.UseVisualStyleBackColor = true;
             //
-            // loggingTab
-            //
-            loggingTab.Controls.Add(loggingModesTabControl);
-            loggingTab.Location = new Point(4, 64);
-            loggingTab.Margin = new Padding(4);
-            loggingTab.Name = "loggingTab";
-            loggingTab.Size = new Size(992, 613);
-            loggingTab.TabIndex = 0;
-            loggingTab.Text = "Logging";
-            loggingTab.UseVisualStyleBackColor = true;
-            //
-            // loggingModesTabControl
-            //
-            loggingModesTabControl.Controls.Add(highSpeedLogTab);
-            loggingModesTabControl.Controls.Add(obdLoggingTab);
-            loggingModesTabControl.Dock = DockStyle.Fill;
-            loggingModesTabControl.Location = new Point(0, 0);
-            loggingModesTabControl.Name = "loggingModesTabControl";
-            loggingModesTabControl.SelectedIndex = 0;
-            loggingModesTabControl.Size = new Size(992, 613);
-            loggingModesTabControl.TabIndex = 0;
-            //
-            // obdLoggingTab
-            //
-            obdLoggingTab.Controls.Add(obdLoggingTabControl);
-            obdLoggingTab.Location = new Point(4, 34);
-            obdLoggingTab.Margin = new Padding(4);
-            obdLoggingTab.Name = "obdLoggingTab";
-            obdLoggingTab.Size = new Size(984, 575);
-            obdLoggingTab.TabIndex = 1;
-            obdLoggingTab.Text = "OBD-II Logging";
-            obdLoggingTab.UseVisualStyleBackColor = true;
-            //
-            // obdLoggingTabControl
-            //
-            obdLoggingTabControl.Controls.Add(loggerTab);
-            obdLoggingTabControl.Controls.Add(configEditorTab);
-            obdLoggingTabControl.Dock = DockStyle.Fill;
-            obdLoggingTabControl.Location = new Point(0, 0);
-            obdLoggingTabControl.Name = "obdLoggingTabControl";
-            obdLoggingTabControl.SelectedIndex = 0;
-            obdLoggingTabControl.Size = new Size(984, 575);
-            obdLoggingTabControl.TabIndex = 0;
-            //
             // loggerTab
             //
             loggerTab.Location = new Point(4, 34);
             loggerTab.Name = "loggerTab";
             loggerTab.Size = new Size(984, 575);
             loggerTab.TabIndex = 0;
-            loggerTab.Text = "Logger";
+            loggerTab.Text = "OBD-II Logger";
             loggerTab.UseVisualStyleBackColor = true;
             //
             // configEditorTab
@@ -270,7 +220,7 @@ namespace LotusECMLogger
             configEditorTab.Name = "configEditorTab";
             configEditorTab.Size = new Size(984, 575);
             configEditorTab.TabIndex = 1;
-            configEditorTab.Text = "Logging Config";
+            configEditorTab.Text = "OBD-II Log Setup";
             configEditorTab.UseVisualStyleBackColor = true;
             //
             // loggingConfigEditorControl
@@ -370,10 +320,6 @@ namespace LotusECMLogger
             statusStrip1.PerformLayout();
             mainTabControl.ResumeLayout(false);
             vehicleInfoTab.ResumeLayout(false);
-            loggingTab.ResumeLayout(false);
-            loggingModesTabControl.ResumeLayout(false);
-            obdLoggingTab.ResumeLayout(false);
-            obdLoggingTabControl.ResumeLayout(false);
             configEditorTab.ResumeLayout(false);
             dtcTab.ResumeLayout(false);
             ResumeLayout(false);
@@ -395,10 +341,6 @@ namespace LotusECMLogger
         private StatusStrip statusStrip1;
         private ToolStripStatusLabel refreshRateLabel;
         private TabControl mainTabControl;
-        private TabPage loggingTab;
-        private TabControl loggingModesTabControl;
-        private TabPage obdLoggingTab;
-        private TabControl obdLoggingTabControl;
         private TabPage loggerTab;
         private TabPage configEditorTab;
         private LotusECMLogger.Controls.LoggingConfigEditorControl loggingConfigEditorControl;
